@@ -82,12 +82,14 @@ box_restic() {
     "$@"
 }
 
+# No cache: the repository is local, and sharing ~/.cache/restic as root left
+# root-owned dirs in the NAS repo's cache that nas-backup.sh (uid 1000) could not
+# read -- its Sunday prune failed on them (2026-11-29).
 nas_restic() {
   docker run --rm -i --env-file "$HOME/.config/homelab/nas-restic.env" \
     -v "$HOME/nas-backup:/repo:ro" \
-    -v "$HOME/.cache/restic:/root/.cache/restic" \
     -v "$WORK:/work" \
-    "$RESTIC_IMAGE" -r /repo/repo --no-lock "$@"
+    "$RESTIC_IMAGE" -r /repo/repo --no-lock --no-cache "$@"
 }
 
 # The image a dump should be restored into: the live server's, when it still
