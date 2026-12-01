@@ -278,6 +278,16 @@
         "originRequest": {}
       },
       {
+        "service": "http://localhost:8805",
+        "hostname": "fronte.davideghiotto.it",
+        "originRequest": {}
+      },
+      {
+        "service": "http://localhost:80",
+        "hostname": "duckui.davideghiotto.it",
+        "originRequest": {}
+      },
+      {
         "service": "http://localhost:8803",
         "hostname": "homelab.davideghiotto.it",
         "originRequest": {}
@@ -285,6 +295,11 @@
       {
         "service": "http://localhost:8804",
         "hostname": "chatspace.davideghiotto.it",
+        "originRequest": {}
+      },
+      {
+        "service": "http://localhost:8806",
+        "hostname": "orchina.davideghiotto.it",
         "originRequest": {}
       },
       {
