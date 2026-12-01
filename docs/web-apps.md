@@ -137,4 +137,9 @@ bind-mounted; nothing large is ever built on this box. Its own
 [`DEPLOY.md`](https://github.com/davide97g/atlante/blob/main/DEPLOY.md) is the runbook. Not behind
 Access: a native iOS client cannot pass an Access challenge, so Clerk bearer tokens are the gate
 and every route except `/health` requires one. No CI yet — released with one `compose.deploy` call.
-
+`orchina.davideghiotto.it` is the landing page of [Orchina](https://github.com/davide97g/orchina), the
+Orca plugin with kawaii usage dials, added 2026-12-01. The page embeds a live example: the plugin's own
+view bundled with made-up sample data. Built like touchgrass: plain compose in `~/orchina` (project
+`orchina`, container `orchina-web`, `nginx:1.30.8-alpine`, read-only, default `bridge`) bound to
+`127.0.0.1:8806`, tunnel straight to it, not behind Access. A release is that repo's
+`deploy/deploy.sh` (build on the Mac, rsync, nginx reload). No CI.

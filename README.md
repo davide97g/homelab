@@ -168,6 +168,7 @@ is [`cloudflare/tunnels.json`](cloudflare/tunnels.json); what is up right now is
 | `videogiochi` | Game remakes landing | plain compose `~/videogiochi`, `:8802` | no | `deploy/deploy.sh` |
 | `homelab` | This homelab, explained simply ([`apps/site`](apps/site/)) | plain compose `~/homelab-site`, `:8803` | no | `apps/site/deploy/deploy.sh` |
 | `chatspace` | [Chatspace](https://github.com/davide97g/chatspace), chat-only workspaces with a generative data model (Claude Agent SDK) | Dokploy compose `:8804`, Postgres + `chatspace-data` volume | no, fixed sign-in code | `compose.deploy` |
+| `orchina` | [Orchina](https://github.com/davide97g/orchina) landing, the Orca usage-dials plugin with a live example | plain compose `~/orchina`, `:8806` | no | `deploy/deploy.sh` |
 
 `compose.deploy` means one Dokploy API call after a push to that repo's `main`, since the app has
 no CI of its own; the ids are in `.env` (`DOKPLOY_COMPOSE_ID_*`).
