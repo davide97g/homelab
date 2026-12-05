@@ -1,0 +1,205 @@
+{
+  "title": "Harry Potter e l'Ordine della Fenice",
+  "questions": [
+    {
+      "at": 240,
+      "type": "text",
+      "question": "Due Dissennatori nel sottopassaggio, Dudley a terra. Con quale incantesimo Harry li scaccia?",
+      "accept": ["expecto patronum", "patronus", "incanto patronus"],
+      "explain": "«Expecto Patronum!»: il cervo li mette in fuga. Ma l'ha fatto davanti a un Babbano."
+    },
+    {
+      "at": 389,
+      "type": "choice",
+      "question": "Arriva un gufo dal Ministero. Cosa dice la lettera?",
+      "options": [
+        "Che la sua bacchetta verrà spezzata",
+        "Che è espulso da Hogwarts",
+        "Che deve presentarsi ad Azkaban",
+        "Che deve pagare una multa di cento galeoni"
+      ],
+      "answer": 1,
+      "explain": "Magia davanti a un Babbano: espulso. Firmato Mafalda Hopkirk."
+    },
+    {
+      "at": 1084,
+      "type": "choice",
+      "question": "Harry e il signor Weasley usano l'ingresso visitatori del Ministero. Da dove si entra?",
+      "options": [
+        "Da un water di un bagno pubblico",
+        "Da un camino del Paiolo Magico",
+        "Da una cabina telefonica rossa",
+        "Da un muro di mattoni come a Diagon Alley"
+      ],
+      "answer": 2,
+      "explain": "La cabina scende sottoterra fino all'atrio del Ministero."
+    },
+    {
+      "at": 1352,
+      "type": "choice",
+      "question": "«Non può produrre alcun testimone», dice Caramell. Silente invece ne ha uno. Chi?",
+      "options": [
+        "Dudley Dursley",
+        "Zia Petunia",
+        "La signora Figg, la vicina di casa",
+        "Kingsley Shacklebolt"
+      ],
+      "answer": 2,
+      "explain": "Arabella Figg ha visto tutto: Silente le aveva chiesto di tenere d'occhio Harry."
+    },
+    {
+      "at": 1489,
+      "type": "truefalse",
+      "question": "Si vota. Vero o falso: il Wizengamot assolverà Harry.",
+      "answer": true,
+      "explain": "Assolto da tutte le accuse, anche se la Umbridge e Caramell votano contro."
+    },
+    {
+      "at": 1805.5,
+      "type": "text",
+      "question": "Luna porta una collana-amuleto. Secondo lei, cosa tiene lontano?",
+      "accept": ["nargilli", "nargillo", "i nargilli", "nargles"],
+      "explain": "I Nargilli. Cosa siano, non lo sa nessuno: tornano anche sotto il vischio."
+    },
+    {
+      "at": 2340,
+      "type": "choice",
+      "question": "In punizione la Umbridge dà a Harry una piuma speciale, senza inchiostro. Con cosa scrive?",
+      "options": [
+        "Con il suo sangue: la frase gli si incide sul dorso della mano",
+        "Con l'inchiostro invisibile, che solo la Umbridge può leggere",
+        "Con le lacrime: la piuma lo fa piangere",
+        "Con il fuoco: la frase si brucia sulla pergamena"
+      ],
+      "answer": 0,
+      "explain": "«Non devo dire bugie», scritto col sangue e inciso sulla mano."
+    },
+    {
+      "at": 2614,
+      "type": "choice",
+      "question": "Gli altri non vedono i Thestral che tirano le carrozze. Secondo Luna, chi può vederli?",
+      "options": [
+        "Solo i maghi purosangue",
+        "Solo chi ha visto la morte",
+        "Solo chi è nato a mezzanotte",
+        "Solo chi ha cavalcato un Ippogrifo"
+      ],
+      "answer": 1,
+      "explain": "Harry ha visto morire Cedric, Luna sua madre."
+    },
+    {
+      "at": 3380,
+      "type": "choice",
+      "question": "Il gruppo segreto della Testa di Porco firma la pergamena. Come si chiamerà?",
+      "options": [
+        "La Squadra di Potter",
+        "L'Esercito di Silente",
+        "L'Ordine della Fenice",
+        "La Resistenza di Hogwarts"
+      ],
+      "answer": 1,
+      "explain": "Esercito di Silente: proprio quello di cui ha paura Caramell."
+    },
+    {
+      "at": 3470,
+      "type": "choice",
+      "question": "Serve un posto dove la Umbridge non li trovi. Chi scoprirà la Stanza delle Necessità?",
+      "options": ["Luna", "Ginny", "Neville", "Fred e George"],
+      "answer": 2,
+      "explain": "«Ce l'hai fatta, Neville.» La stanza appare solo a chi ne ha davvero bisogno."
+    },
+    {
+      "at": 4100,
+      "type": "choice",
+      "question": "Harry si sveglia urlando: nel sogno era il serpente. Chi ha aggredito?",
+      "options": ["Sirius", "Il signor Weasley", "Kingsley Shacklebolt", "Hagrid"],
+      "answer": 1,
+      "explain": "Arthur Weasley era di guardia al Ministero. Lo trovano in tempo grazie a Harry."
+    },
+    {
+      "at": 4225,
+      "type": "text",
+      "question": "Piton darà a Harry lezioni per chiudere la mente al Signore Oscuro. Come si chiama questa arte magica?",
+      "accept": ["occlumanzia", "occlumency"],
+      "explain": "Occlumanzia. Piton attacca con «Legilimens», Harry deve resistere."
+    },
+    {
+      "at": 4876.5,
+      "type": "choice",
+      "question": "Neville racconta dei suoi genitori, ricoverati al San Mungo. Chi li ha torturati?",
+      "options": ["Lucius Malfoy", "Peter Minus", "Bellatrix Lestrange", "Barty Crouch"],
+      "answer": 2,
+      "explain": "Bellatrix, con la Maledizione Cruciatus. Ed è appena evasa da Azkaban."
+    },
+    {
+      "at": 5378.5,
+      "type": "choice",
+      "question": "Hagrid ha portato un gigante nella Foresta Proibita. Chi è Grop per lui?",
+      "options": ["Suo figlio adottivo", "Il suo fratellastro", "Suo cugino", "Un gigante che ha salvato da cucciolo"],
+      "answer": 1,
+      "explain": "«Lui è mio fratello. Beh, fratellastro, veramente.»"
+    },
+    {
+      "at": 5620,
+      "type": "choice",
+      "question": "Harry entra per sbaglio in un ricordo di Piton. Chi lo prendeva in giro da ragazzo?",
+      "options": [
+        "Lucius Malfoy e i Serpeverde",
+        "James Potter e i suoi amici",
+        "Il giovane Tom Riddle",
+        "Gazza e la sua gatta"
+      ],
+      "answer": 1,
+      "explain": "«Mocciosus Untuosus»: il padre di Harry non era sempre un grand'uomo."
+    },
+    {
+      "at": 5695,
+      "type": "choice",
+      "question": "Silenzio, esami GUFO in corso, la Umbridge sorveglia. Chi sta per far saltare tutto?",
+      "options": ["Peeves", "Fred e George", "Hagrid", "Ron e Hermione"],
+      "answer": 1,
+      "explain": "Fuochi d'artificio Weasley, un drago di fuoco e addio Hogwarts. Persino la McGranitt applaude."
+    },
+    {
+      "at": 6012,
+      "type": "choice",
+      "question": "Ecco come la Umbridge ha scoperto l'Esercito di Silente. Chi ha parlato, e perché?",
+      "options": [
+        "Malfoy, che li aveva seguiti",
+        "Cho, costretta col Veritaserum",
+        "Gazza, grazie alla sua gatta",
+        "Kreacher, che ha spiato Sirius"
+      ],
+      "answer": 1,
+      "explain": "«L'ultima con la signorina Chang.» Harry ce l'ha con lei, ma non è stata una scelta."
+    },
+    {
+      "at": 6312,
+      "type": "text",
+      "question": "«Come andiamo a Londra?» «Volando, naturalmente.» Su quali creature?",
+      "accept": ["thestral", "thestrals", "i thestral", "sui thestral"],
+      "explain": "I Thestral: invisibili per chi non ha mai visto la morte. Luna sa come chiamarli."
+    },
+    {
+      "at": 6996.5,
+      "type": "choice",
+      "question": "Nel duello al Ministero Sirius si complimenta con Harry e lo chiama con un altro nome. Quale?",
+      "options": ["Ramoso", "James", "Figlioccio", "Lily"],
+      "answer": 1,
+      "explain": "«Bel colpo, James!»: le stesse parole del ricordo di Piton. Un attimo dopo, Bellatrix."
+    },
+    {
+      "at": 7670,
+      "type": "choice",
+      "question": "Ultima scena. Secondo Harry, cosa abbiamo noi che Voldemort non ha?",
+      "options": [
+        "La Bacchetta di Sambuco",
+        "La profezia",
+        "Qualcosa per cui vale la pena lottare",
+        "Silente"
+      ],
+      "answer": 2,
+      "explain": "Amici, amore, famiglia: proprio quello che Voldemort non conoscerà mai."
+    }
+  ]
+}
