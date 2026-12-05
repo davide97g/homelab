@@ -158,7 +158,7 @@ services:
       - monitoring
 
   loki:
-    image: grafana/loki:3.7.10
+    image: grafana/loki:3.7.11
     container_name: homelab-loki
     restart: unless-stopped
     # Root because a fresh named volume comes up owned by root and Loki's
@@ -247,7 +247,7 @@ services:
     # where it matters -- container logs still arriving in Loki.
 
   grafana:
-    image: grafana/grafana:13.2.7
+    image: grafana/grafana:13.3.2
     container_name: homelab-grafana
     restart: unless-stopped
     depends_on:
