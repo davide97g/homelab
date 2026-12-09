@@ -8,7 +8,7 @@ own single NVMe (`~/backups/` included).
 
 | Path in the snapshot | On the box | Left out |
 |---|---|---|
-| `/data/home` | `/home/davide` | `media`, `Downloads`, `.cache`, ciamioncino's `overpass-db`, `builder-cache`, `downloads`, atlante's `tiles` and `valhalla` (built on the Mac), echo-demo's `hf` model cache, every `node_modules` and `.venv` |
+| `/data/home` | `/home/davide` | `media`, `Downloads`, `.cache`, ciamioncino's `overpass-db`, `builder-cache`, `downloads`, atlante's `tiles` and `valhalla` (built on the Mac), every `node_modules` and `.venv` |
 | `/data/volumes` | `/var/lib/docker/volumes` | `ollama` (re-pullable), Prometheus and Loki data, `mon-test_*`, Jellyfin cache, **and every live Postgres data volume** (dumped instead) |
 | `/data/dokploy` | `/etc/dokploy` (compose checkouts with their `.env`, Traefik config, Dokploy's ssh keys) | `logs` |
 | `/data/home/ops/backup/dumps/*.sql.gz` | `pg_dumpall` of every running Postgres, taken just before the snapshot | |

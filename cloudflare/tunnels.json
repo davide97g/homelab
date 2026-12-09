@@ -190,11 +190,6 @@
         "hostname": "deploy-contexto.davideghiotto.it"
       },
       {
-        "service": "http://localhost:8795",
-        "hostname": "echo.davideghiotto.it",
-        "originRequest": {}
-      },
-      {
         "service": "http://localhost:8792",
         "hostname": "zeroswaptest.davideghiotto.it"
       },

@@ -111,7 +111,6 @@ summary=$(restic backup --json --tag nightly \
   --exclude '/data/home/ciamioncino/downloads' \
   --exclude '/data/home/atlante/tiles' \
   --exclude '/data/home/atlante/valhalla' \
-  --exclude '/data/home/echo-demo/hf' \
   --exclude 'node_modules' \
   --exclude '.venv' \
   --exclude '/data/volumes/ollama' \

@@ -393,8 +393,6 @@ configs:
               labels: {service: "Thumb Studio", group: "App"}
             - targets: ["https://cassette.davideghiotto.it/"]
               labels: {service: "Cassette", group: "App"}
-            - targets: ["https://echo.davideghiotto.it/"]
-              labels: {service: "Echo", group: "App"}
             - targets: ["https://homelab.davideghiotto.it/"]
               labels: {service: "Homelab", group: "Siti"}
             - targets: ["https://videogiochi.davideghiotto.it/"]

@@ -155,7 +155,6 @@ is [`cloudflare/tunnels.json`](cloudflare/tunnels.json); what is up right now is
 | `buriko` | Buriko's landing page | Dokploy compose, nginx | no | `compose.deploy` |
 | `autocratico` | Autocratico, the paperwork register (now redirects to `app.autocratico.it`, same origin `:8790`) | Dokploy compose, `~/autocratico/data` | **yes** | `compose.deploy` |
 | `get-autocratico` | Its landing page (now redirects to `autocratico.it`) | Dokploy compose, nginx `:8791` | no | `compose.deploy` |
-| `echo` | Echo voice-clone demo | Dokploy compose `:8795`, `~/echo-demo` | no | `compose.deploy` |
 | `slowgram` | Slowgram landing, privacy, support | Dokploy compose, nginx | no | `compose.deploy` |
 | `aftergrowth` | Aftergrowth, the sky-island game | Dokploy compose, `aftergrowth-data` volume | no | own CI |
 | `zootycoon` | Zoolandia, the zoo game | Dokploy compose, nginx `:8801` | no | own CI |

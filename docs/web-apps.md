@@ -32,14 +32,9 @@ No CI; released with one `compose.deploy` call. Runbook: that repo's `docs/deplo
 compose app in the same project (`autocratico-site-msw6em`, compose path `./deploy/compose.site.yml`),
 nginx serving the static `apps/site` build on `127.0.0.1:8791`, tunnel straight to it, no Traefik
 domain, **not** behind Access. No CI; released with one `compose.deploy` call.
-`echo.davideghiotto.it` is the public voice-clone demo of [echo](https://github.com/davide97g/echo),
-added 2026-10-12: compose app `echo-demo-qxdnww` in project `echo`, compose path `./demo/compose.yml`,
-branch `demo-site`. One container (FastAPI + Qwen3-TTS 0.6B and Whisper on CPU, capped at 8 CPUs and
-6 GB) on `127.0.0.1:8795`, tunnel straight to it, no Traefik domain, **not** behind Access. Data is a
-bind mount of `~/echo-demo` (mode 700): Davide's reference clip (biometric, copied by hand, never in
-git), rendered lines and the ~3 GB model cache. Visitor recordings are never written to disk. No CI;
-released with one `compose.deploy` call (`DOKPLOY_COMPOSE_ID_ECHO_DEMO` in `.env`). Runbook: that
-repo's `demo/README.md`.
+`echo.davideghiotto.it` (voice-clone demo of [echo](https://github.com/davide97g/echo), compose app
+`echo-demo-qxdnww`) was removed 2026-12-09: Dokploy app, image, `~/echo-demo`, tunnel rule and CNAME
+all deleted. The reference clip is kept on the box in `~/backups/echo-demo-reference` (mode 700).
 `slowgram.davideghiotto.it` is the landing page (plus `/privacy/` and `/support/` for the App Store
 listing) of [Slowgram](https://github.com/davide97g/slowgram), added 2026-10-24: compose app
 `slowgram-site-a3rjn4` in project `slowgram`, compose path `./site/compose.yml`, built like buriko's —

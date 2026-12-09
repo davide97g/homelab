@@ -21,7 +21,7 @@ services:
     image: prom/prometheus:v3.16.0
     container_name: homelab-prometheus
     labels:
-      homelab.configs-hash: "792ea18471d9"
+      homelab.configs-hash: "30117454150c"
     restart: unless-stopped
     command:
       - --config.file=/etc/prometheus/prometheus.yml
@@ -407,8 +407,6 @@ configs:
               labels: {service: "Thumb Studio", group: "App"}
             - targets: ["https://cassette.davideghiotto.it/"]
               labels: {service: "Cassette", group: "App"}
-            - targets: ["https://echo.davideghiotto.it/"]
-              labels: {service: "Echo", group: "App"}
             - targets: ["https://homelab.davideghiotto.it/"]
               labels: {service: "Homelab", group: "Siti"}
             - targets: ["https://videogiochi.davideghiotto.it/"]
