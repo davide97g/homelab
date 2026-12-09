@@ -44,7 +44,7 @@ own_work() { docker run --rm -v "$WORK:/w" alpine:3.22 chown -R "$(id -u):$(id -
 
 write_metrics() {
   local code=$1 tmp="$METRICS/restore-drill.prom.$$" target
-  docker ps -aq --filter label=homelab.restore-drill | xargs -r docker rm -f >/dev/null 2>&1 || true
+  docker ps -aq --filter label=homelab.restore-drill | xargs -r docker rm -fv >/dev/null 2>&1 || true
   wipe_work || true
   {
     echo "# HELP homelab_restore_drill_last_run_timestamp_seconds Start of the last restore drill."
@@ -122,7 +122,7 @@ superuser_for() {
 # $WORK/<target>.err.
 restore_into() {
   local target=$1 image=$2 user=$3 dump=$4 db=$5 filter=${6:-} c="drill-$1"
-  docker rm -f "$c" >/dev/null 2>&1 || true
+  docker rm -fv "$c" >/dev/null 2>&1 || true
   docker run -d --name "$c" --label homelab.restore-drill \
     -e POSTGRES_PASSWORD=drill -e POSTGRES_USER="$user" -e POSTGRES_DB="$db" \
     "$image" >/dev/null
@@ -177,7 +177,7 @@ for dump in "${dumps[@]}"; do
     keep_errors "$name"
     fail "$target" "$image as $user: $errors unexpected error(s)${empty:+, empty:$empty}; first: $(first_error "$name")"
   fi
-  docker rm -f "drill-$name" >/dev/null
+  docker rm -fv "drill-$name" >/dev/null
 done
 
 # --- 2. NAS: the newest Immich database dump.
@@ -211,7 +211,7 @@ else
     keep_errors immich
     fail immich-db "$(basename "$immich_dump"): $assets assets, $errors unexpected error(s); first: $(first_error immich)"
   fi
-  docker rm -f drill-immich >/dev/null
+  docker rm -fv drill-immich >/dev/null
 fi
 
 # --- 3. NAS: accounts' nightly pg_dump (single sign-on: users, sessions, invites).
@@ -231,7 +231,7 @@ else
     keep_errors accounts
     fail accounts-db "$(basename "$accounts_dump"): $users users, $errors unexpected error(s); first: $(first_error accounts)"
   fi
-  docker rm -f drill-accounts >/dev/null
+  docker rm -fv drill-accounts >/dev/null
 fi
 
 # --- 4. NAS: random original photos and videos, byte count against the snapshot's record.
