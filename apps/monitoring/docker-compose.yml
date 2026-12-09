@@ -162,7 +162,7 @@ services:
       - monitoring
 
   loki:
-    image: grafana/loki:3.7.10
+    image: grafana/loki:3.7.11
     container_name: homelab-loki
     labels:
       homelab.configs-hash: "7549b9ec8974"
@@ -255,7 +255,7 @@ services:
     # where it matters -- container logs still arriving in Loki.
 
   grafana:
-    image: grafana/grafana:13.2.7
+    image: grafana/grafana:13.2.8
     container_name: homelab-grafana
     labels:
       homelab.configs-hash: "f095b2262083"
