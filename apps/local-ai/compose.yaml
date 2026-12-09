@@ -6,7 +6,7 @@
 # gateway (litellm, llm-keepalive, litellm-db, llm.davideghiotto.it) on 2026-11-25.
 services:
   ollama:
-    image: ollama/ollama:0.40.18
+    image: ollama/ollama:0.40.21
     container_name: ollama
     restart: unless-stopped
     ports:
