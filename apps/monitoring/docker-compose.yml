@@ -255,7 +255,7 @@ services:
     # where it matters -- container logs still arriving in Loki.
 
   grafana:
-    image: grafana/grafana:13.2.8
+    image: grafana/grafana:13.4.0
     container_name: homelab-grafana
     labels:
       homelab.configs-hash: "f095b2262083"
@@ -299,7 +299,7 @@ services:
 
   # Probes the public hostnames for the status page (job blackbox-public).
   blackbox:
-    image: prom/blackbox-exporter:v0.29.1
+    image: prom/blackbox-exporter:v0.30.0
     container_name: homelab-blackbox
     labels:
       homelab.configs-hash: "83affb8fb807"
