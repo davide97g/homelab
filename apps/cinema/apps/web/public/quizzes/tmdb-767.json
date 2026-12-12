@@ -1,0 +1,121 @@
+{
+  "title": "Harry Potter e il Principe Mezzosangue",
+  "questions": [
+    {
+      "at": 524,
+      "type": "choice",
+      "question": "Silente cerca Horace Lumacorno in una casa tutta a soqquadro. Dove si era nascosto?",
+      "options": [
+        "Dentro un baule",
+        "Trasformato in una poltrona",
+        "Sotto un Mantello dell'Invisibilità",
+        "Trasformato in un gatto"
+      ],
+      "answer": 1,
+      "explain": "Una poltrona a righe. A tradirlo, il sangue di drago sul soffitto."
+    },
+    {
+      "at": 1123.5,
+      "type": "text",
+      "question": "Piton giura davanti a Narcissa e Bellatrix, la mano legata da un filo di fuoco. Come si chiama questa promessa magica?",
+      "accept": ["voto infrangibile", "il voto infrangibile", "infrangibile", "unbreakable vow"],
+      "explain": "Il Voto Infrangibile: proteggere Draco e, se lui fallisce, finire il lavoro al suo posto."
+    },
+    {
+      "at": 1654,
+      "type": "choice",
+      "question": "Harry era pietrificato e invisibile sul treno. Come dice Luna di averlo trovato?",
+      "options": [
+        "Grazie ai Nargilli",
+        "Grazie ai Gorgosprizzi",
+        "Seguendo le gocce di sangue",
+        "Leggendo il Cavillo al contrario"
+      ],
+      "answer": 1,
+      "explain": "«Gorgosprizzi. Ne hai la testa piena.» E poi gli aggiusta il naso."
+    },
+    {
+      "at": 2258,
+      "type": "choice",
+      "question": "Harry vince la Felix Felicis con un distillato perfetto. Come ci è riuscito?",
+      "options": [
+        "Hermione gli ha suggerito i passaggi",
+        "Seguendo le note scritte a mano nel suo libro usato",
+        "Ha bevuto di nascosto un sorso di fortuna",
+        "Lumacorno lo ha favorito"
+      ],
+      "answer": 1,
+      "explain": "Il libro «di proprietà del Principe Mezzosangue»: schiacciare il fagiolo invece di tagliarlo."
+    },
+    {
+      "at": 2844,
+      "type": "choice",
+      "question": "Ron para l'ultimo tiro e diventa portiere. Cosa ha fatto Hermione a McLaggen?",
+      "options": [
+        "Gli ha fatto un incantesimo Confundus",
+        "Gli ha messo un filtro d'amore nel succo",
+        "Gli ha sabotato la scopa",
+        "Niente: McLaggen ha sbagliato da solo"
+      ],
+      "answer": 0,
+      "explain": "«Confundus», sussurrato dagli spalti. Più avanti lo ammette lei stessa."
+    },
+    {
+      "at": 3709,
+      "type": "truefalse",
+      "question": "Prima della partita. Vero o falso: Harry ha davvero versato la Felix Felicis nel succo di Ron.",
+      "answer": false,
+      "explain": "Falso: la fiala era ancora piena. Ron ha solo creduto di averla bevuta, e ha parato tutto."
+    },
+    {
+      "at": 4620,
+      "type": "choice",
+      "question": "Arthur Weasley ha indagato da Magie Sinister. Cos'era l'oggetto che interessava tanto a Draco?",
+      "options": ["Una Passaporta", "Un Armadio Svanitore", "Una Giratempo", "Uno specchio magico"],
+      "answer": 1,
+      "explain": "Ci entri e sparisci per un'ora o due. Un marchingegno imprevedibile, dice Arthur."
+    },
+    {
+      "at": 5465,
+      "type": "text",
+      "question": "Ron soffocava per l'idromele avvelenato. Cosa gli ha ficcato in gola Harry per salvarlo?",
+      "accept": ["bezoar", "un bezoar", "il bezoar", "bezoario", "pietra bezoar"],
+      "explain": "Un bezoar, la pietra contro i veleni. Lumacorno ne aveva appena parlato a lezione."
+    },
+    {
+      "at": 6000,
+      "type": "text",
+      "question": "Nel bagno Harry colpisce Draco con un incantesimo scritto nel libro del Principe. Come si chiama?",
+      "accept": ["sectumsempra", "sectum sempra", "sectusempra", "sectumsempre"],
+      "explain": "Sectumsempra, «contro i nemici». Solo Piton riesce a richiudere le ferite."
+    },
+    {
+      "at": 6450,
+      "type": "choice",
+      "question": "Harry ha bevuto la Felix Felicis per una missione. Cosa deve ottenere da Lumacorno stasera?",
+      "options": [
+        "Il veleno di Acromantula",
+        "Il suo vero ricordo di Tom Riddle",
+        "Il libro del Principe Mezzosangue",
+        "Un posto nel Lumaclub"
+      ],
+      "answer": 1,
+      "explain": "Il ricordo vero, non quello manomesso. E la fortuna lo porta proprio al funerale di Aragog."
+    },
+    {
+      "at": 7013.5,
+      "type": "text",
+      "question": "Nel ricordo vero, Tom Riddle chiede in quanti pezzi si può dividere l'anima. Quanti?",
+      "accept": ["7", "sette", "sette pezzi", "7 pezzi"],
+      "explain": "Sette. Il diario e l'anello sono già distrutti: ne mancano altri."
+    },
+    {
+      "at": 8645,
+      "type": "choice",
+      "question": "Titoli di coda. «Sono io il Principe Mezzosangue»: chi l'ha detto, fuggendo da Hogwarts?",
+      "options": ["Draco Malfoy", "Severus Piton", "Horace Lumacorno", "Tom Riddle"],
+      "answer": 1,
+      "explain": "Il libro che ha aiutato Harry tutto l'anno era di Piton."
+    }
+  ]
+}
