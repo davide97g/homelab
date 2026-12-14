@@ -8,6 +8,7 @@ import { AskPage } from "@/pages/ask";
 import { ContainersPage } from "@/pages/containers";
 import { LogsPage } from "@/pages/logs";
 import { MediaPage } from "@/pages/media";
+import { ModelsPage } from "@/pages/models";
 import { NasPage } from "@/pages/nas";
 import { StoragePage } from "@/pages/storage";
 
@@ -75,6 +76,8 @@ export const PAGES: { path: string; element: (data: Summary) => React.ReactNode 
   // from it: the box carries the pipeline, and its numbers have one source.
   { path: "/media", element: (data) => <MediaPage data={data} /> },
   { path: "/nas", element: () => <NasPage /> },
+  // The open-weight archive on the NAS, and what each model would need to run.
+  { path: "/models", element: () => <ModelsPage /> },
   { path: "/actions", element: () => <ActionsPage /> },
   // Answers someone kept. The composer that produces them is in the shell.
   { path: "/ask", element: () => <AskPage /> },

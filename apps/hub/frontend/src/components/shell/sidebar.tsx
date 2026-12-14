@@ -3,6 +3,7 @@ import type { Summary } from "@wire";
 import {
   ArrowUp,
   Boxes,
+  BrainCircuit,
   Clapperboard,
   Cpu,
   Ellipsis,
@@ -55,6 +56,7 @@ export const ROUTES = [
   { to: "/logs", icon: ScrollText, label: "Logs", group: "services" },
   { to: "/media", icon: Clapperboard, label: "Media pipeline", group: "services" },
   { to: "/nas", icon: Server, label: "NAS", group: "services" },
+  { to: "/models", icon: BrainCircuit, label: "Open models", group: "services" },
   { to: "/actions", icon: Wrench, label: "Actions", group: "control" },
   { to: "/ask", icon: Sparkles, label: "Pinned answers", group: "control" },
 ] as const satisfies readonly { to: string; icon: LucideIcon; label: string; group: Group }[];
