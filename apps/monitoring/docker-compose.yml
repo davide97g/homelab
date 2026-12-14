@@ -21,7 +21,7 @@ services:
     image: prom/prometheus:v3.17.0
     container_name: homelab-prometheus
     labels:
-      homelab.configs-hash: "30117454150c"
+      homelab.configs-hash: "dc52eed22cab"
     restart: unless-stopped
     command:
       - --config.file=/etc/prometheus/prometheus.yml
@@ -113,6 +113,21 @@ services:
       - /sys:/sys:ro
       - /var/lib/docker/:/var/lib/docker:ro
       - /dev/disk/:/dev/disk:ro
+    networks:
+      - monitoring
+
+  smartctl-exporter:
+    image: prometheuscommunity/smartctl-exporter:v0.15.0
+    container_name: homelab-smartctl-exporter
+    restart: unless-stopped
+    # SMART for the box's NVMe: health verdict, temperature, wear, media
+    # errors. The same exporter runs on the NAS (nas-agents), so the hub reads
+    # both machines' disks the same way. Privileged for raw NVMe commands.
+    privileged: true
+    user: root
+    command:
+      - --smartctl.interval=300s
+      - --smartctl.powermode-check=standby
     networks:
       - monitoring
 
@@ -445,6 +460,14 @@ configs:
               labels:
                 instance: homelab
 
+        - job_name: smartctl
+          scrape_interval: 300s
+          scrape_timeout: 30s
+          static_configs:
+            - targets: ["smartctl-exporter:9633"]
+              labels:
+                instance: homelab
+
         # NOUS A1T smart plug (Tasmota) feeding the box, via json-exporter.
         # The plug is DHCP-reserved at 192.168.15.132 on the Fritz!Box.
         - job_name: smartplug
@@ -514,6 +537,17 @@ configs:
           scrape_timeout: 20s
           static_configs:
             - targets: ["${NAS_TAILNET_IP}:9101"]
+              labels:
+                instance: nas
+
+        # SMART for the NAS's disks. The exporter only re-reads them every five
+        # minutes (and skips any that are spun down), so scraping faster buys
+        # nothing.
+        - job_name: smartctl-nas
+          scrape_interval: 300s
+          scrape_timeout: 30s
+          static_configs:
+            - targets: ["${NAS_TAILNET_IP}:9633"]
               labels:
                 instance: nas
 
@@ -691,6 +725,23 @@ configs:
                 severity: warning
               annotations:
                 summary: NAS sensor sustained above 60C
+
+            # SMART, from smartctl-exporter on both machines.
+            - alert: DiskSmartFailing
+              expr: smartctl_device_smart_status == 0
+              for: 15m
+              labels:
+                severity: critical
+              annotations:
+                summary: "{{ $$labels.instance }} {{ $$labels.device }}: SMART says the disk is failing, check the backups"
+
+            - alert: DiskSectorsReallocated
+              expr: increase(smartctl_device_attribute{attribute_name=~"Reallocated_Sector_Ct|Current_Pending_Sector|Offline_Uncorrectable",attribute_value_type="raw"}[24h]) > 0
+              for: 15m
+              labels:
+                severity: warning
+              annotations:
+                summary: "{{ $$labels.instance }} {{ $$labels.device }}: {{ $$labels.attribute_name }} grew in the last day"
 
         # From ~/ops/metrics/backup.prom, written by hosts/debian/backup/backup.sh
         # at the end of every run (textfile collector on node-exporter).

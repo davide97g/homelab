@@ -98,11 +98,31 @@ services:
     volumes:
       - ./jellyfin_exporter.py:/app/jellyfin_exporter.py:ro
 
+  smartctl-exporter:
+    image: prometheuscommunity/smartctl-exporter:v0.15.0
+    container_name: nas-smartctl-exporter
+    restart: unless-stopped
+    # Disk health the kernel does not report: SMART status, temperature,
+    # reallocated and pending sectors, power-on hours. node_exporter only sees
+    # the md arrays, and the HDD has no hwmon driver on this box, so without
+    # this the hub cannot tell a full disk from a dying one.
+    #
+    # Privileged because smartctl issues raw ATA/NVMe commands. Every five
+    # minutes, and --smartctl.powermode-check=standby skips a disk that is spun
+    # down rather than waking it to ask how it is.
+    privileged: true
+    user: root
+    network_mode: host
+    command:
+      - --web.listen-address=127.0.0.1:9633
+      - --smartctl.interval=300s
+      - --smartctl.powermode-check=standby
+
   alloy:
     image: grafana/alloy:v1.22.1
     container_name: nas-alloy
     restart: unless-stopped
-    # Behind a profile, so `docker compose up -d` brings up only the two
+    # Behind a profile, so `docker compose up -d` brings up only the
     # exporters. Logs need a Cloudflare Access service token that does not exist
     # until someone creates it, and an Alloy that starts without one just retries
     # a 403 forever. `./deploy.py --with-logs` selects this profile.
