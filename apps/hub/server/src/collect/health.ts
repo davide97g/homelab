@@ -1,4 +1,4 @@
-import { instant } from "../prom/client.js";
+import { instant, range } from "../prom/client.js";
 import type { BackupJob, DiskHealth, Health, InternetSummary, SitesSummary } from "../wire.js";
 
 // The "is everything safe" half of the overview: disks, backups, public sites.
@@ -100,19 +100,34 @@ export async function collectInternet(): Promise<InternetSummary | null> {
 }
 
 export async function collectSites(): Promise<SitesSummary | null> {
-  const [rows, uptime] = await Promise.all([
-    instant(`probe_success{job="blackbox-public"}`),
-    // Only the sites probed now, and only the counted ones: a removed site's
-    // history, or an optional one's (judged by its label today), would drag it.
-    instant(
-      `avg(avg_over_time(probe_success{job="blackbox-public"}[30d]) and on(instance) probe_success{job="blackbox-public",optional!="yes"})`,
-    ),
-  ]);
+  const rows = await instant(`probe_success{job="blackbox-public"}`);
   if (rows.length === 0) return null;
+  // History counts only the sites probed now and not optional (judged by their
+  // label today): a removed site's outages, or the days an optional one was
+  // switched off, would drag the figure for no reason.
+  // A dot in a URL matching any character is harmless here, and unescaped it
+  // needs no PromQL string escaping.
+  const re = rows
+    .filter((r) => r.labels.optional !== "yes" && r.labels.instance)
+    .map((r) => r.labels.instance)
+    .join("|");
+  const sel = `probe_success{job="blackbox-public",instance=~"${re}"}`;
+  const now = Math.floor(Date.now() / 1000);
+  const [uptime, daily] = await Promise.all([
+    instant(`avg(avg_over_time(${sel}[30d]))`),
+    range(`avg(avg_over_time(${sel}[1d]))`, now - 29 * 86400, now, 86400),
+  ]);
+  // Prometheus leaves out steps with no data at all, so place each point on
+  // its day: the oldest bars stay empty while the probes are younger than 30 d.
+  const days: (number | null)[] = Array.from({ length: 30 }, () => null);
+  for (const [t, v] of daily[0]?.points ?? []) {
+    const slot = 29 - Math.round((now - t) / 86400);
+    if (slot >= 0 && slot < 30) days[slot] = v;
+  }
   const name = (r: (typeof rows)[number]) => r.labels.service ?? r.labels.instance ?? "?";
   const optional = (r: (typeof rows)[number]) => r.labels.optional === "yes";
   const off = rows.filter((r) => optional(r) && r.value !== 1).map(name).sort();
   const counted = rows.filter((r) => !(optional(r) && r.value !== 1));
   const down = counted.filter((r) => r.value !== 1).map(name).sort();
-  return { total: counted.length, up: counted.length - down.length, down, off, uptime30d: uptime[0]?.value ?? null };
+  return { total: counted.length, up: counted.length - down.length, down, off, uptime30d: uptime[0]?.value ?? null, days };
 }

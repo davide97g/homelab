@@ -100,9 +100,8 @@ type AlertsResult = {
 
 /** Firing and pending alerts, straight from Prometheus.
  *
- *  There is no Alertmanager on this box, so these rules fire into nothing and
- *  this is the only place they become visible outside Grafana's rules page.
- *  Read-only on purpose: an acknowledge button whose state lived only in this
+ *  Alertmanager routes them to Telegram; this is the read-only view for the
+ *  hub. Read-only on purpose: an acknowledge button whose state lived only in this
  *  process would be worse than no button. */
 export async function alerts(): Promise<AlertsResult["data"]> {
   const body = await getJson<AlertsResult>(`${config.prometheus}/api/v1/alerts`);

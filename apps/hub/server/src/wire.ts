@@ -159,6 +159,8 @@ export type SitesSummary = {
   /** Share of the last 30 days the counted sites answered, 0..1, the same
    *  figure the status page shows; null before there is history. */
   uptime30d: number | null;
+  /** The same, one value per 24 h, oldest first, as the status page's bars. */
+  days: (number | null)[];
 };
 
 export type Summary = {

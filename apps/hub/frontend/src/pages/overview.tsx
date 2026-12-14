@@ -48,6 +48,8 @@ export function OverviewPage({ data }: { data: Summary }) {
         </div>
       </section>
 
+      <StatusCard sites={data.sites} url={data.links.status} />
+
       <section className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 xl:grid-cols-4">
         <div className="flex flex-col gap-2">
           <FieldLabel className="px-1">Alerts</FieldLabel>
@@ -62,8 +64,8 @@ export function OverviewPage({ data }: { data: Summary }) {
         </div>
 
         <div className="flex flex-col gap-2">
-          <FieldLabel className="px-1">Backups and sites</FieldLabel>
-          <SafetyCard backups={data.backups} sites={data.sites} internet={data.internet} statusUrl={data.links.status} />
+          <FieldLabel className="px-1">Backups and Internet</FieldLabel>
+          <SafetyCard backups={data.backups} internet={data.internet} />
         </div>
 
         <div className="flex flex-col gap-2">
@@ -146,16 +148,11 @@ const DOT: Record<Health, string> = {
  *  dot for the verdict, colour only where it is not fine. */
 function SafetyCard({
   backups,
-  sites,
   internet,
-  statusUrl,
 }: {
-  statusUrl: string;
   backups: BackupJob[];
-  sites: Summary["sites"];
   internet: Summary["internet"];
 }) {
-  const siteHealth: Health = sites === null ? "unknown" : sites.down.length === 0 ? "ok" : sites.up === 0 ? "bad" : "warn";
   return (
     <div className="neu flex flex-1 flex-col gap-2.5 p-4 text-xs">
       {backups.length === 0 && (
@@ -200,48 +197,6 @@ function SafetyCard({
                 : `connected · ${durationLabel(internet.uptimeS)}`}
         </span>
       </div>
-      {/* The public sites, recapped, and the way to the page the world sees. */}
-      <a
-        href={statusUrl}
-        target="_blank"
-        rel="noreferrer"
-        className="hover:bg-muted/60 -mx-2 flex flex-col gap-1 rounded-md px-2 py-1.5 transition-colors"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2">
-            <Globe className="text-muted-foreground size-3.5" />
-            Public sites
-          </span>
-          <span
-            className={cn(
-              "tnum",
-              siteHealth === "ok" ? "text-muted-foreground" : siteHealth === "unknown" ? "text-muted-foreground" : siteHealth === "bad" ? "text-tone-bad" : "text-tone-warn",
-            )}
-            title={sites?.down.length ? `Down: ${sites.down.join(", ")}` : undefined}
-          >
-            {sites === null ? "not probed" : `${sites.up} of ${sites.total} up`}
-          </span>
-        </div>
-        {sites && sites.down.length > 0 && (
-          <p className="text-tone-warn truncate" title={sites.down.join(", ")}>
-            Down: {sites.down.join(", ")}
-          </p>
-        )}
-        {sites && sites.off.length > 0 && (
-          <p className="text-muted-foreground truncate" title="Switched off on purpose">
-            Off: {sites.off.join(", ")}
-          </p>
-        )}
-        <div className="text-muted-foreground flex items-center justify-between gap-2">
-          <span className="tnum whitespace-nowrap" title="Share of the last 30 days the sites answered">
-            {sites?.uptime30d != null ? `${uptimeLabel(sites.uptime30d)} · 30 d` : ""}
-          </span>
-          <span className="flex items-center gap-0.5 whitespace-nowrap" title={statusUrl}>
-            Status page
-            <ArrowUpRight className="size-3" />
-          </span>
-        </div>
-      </a>
     </div>
   );
 }
@@ -267,4 +222,92 @@ function durationLabel(s: number): string {
 function uptimeLabel(x: number): string {
   const p = x * 100;
   return `${p >= 99.995 ? "100" : p.toFixed(2)}%`;
+}
+
+/** The public status page, recapped where it is noticed: what the world sees
+ *  now, the last 30 days as the page's own bars, and the way there. Optional
+ *  sites that are off are named but are not a fault. */
+function StatusCard({ sites, url }: { sites: Summary["sites"]; url: string }) {
+  const health: Health = sites === null ? "unknown" : sites.down.length === 0 ? "ok" : sites.up === 0 ? "bad" : "warn";
+  const headline =
+    sites === null
+      ? "Public sites not probed"
+      : sites.down.length === 0
+        ? "All public sites up"
+        : sites.down.length === 1
+          ? `${sites.down[0]} is down`
+          : `${sites.down.length} public sites down`;
+  const host = url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer"
+      className="neu group/card flex flex-col gap-4 p-4 md:flex-row md:items-center md:gap-6"
+    >
+      <div className="flex min-w-0 shrink-0 items-center gap-3 md:w-60">
+        <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full", TINT[health])}>
+          <Globe className="size-4" />
+        </span>
+        <div className="min-w-0">
+          <div className="truncate text-sm font-medium">{headline}</div>
+          <div className="text-muted-foreground group-hover/card:text-foreground flex items-center gap-0.5 text-xs transition-colors">
+            {host}
+            <ArrowUpRight className="size-3" />
+          </div>
+        </div>
+      </div>
+
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="flex h-8 items-stretch gap-[3px]" aria-label="Uptime per day, last 30 days">
+          {(sites?.days ?? []).map((u, i, all) => (
+            <span
+              key={i}
+              className={cn("min-w-0 flex-1 rounded-[2px]", dayTone(u))}
+              title={`${all.length - 1 - i === 0 ? "Last 24 h" : `${all.length - 1 - i} d ago`}: ${u === null ? "no data" : uptimeLabel(u)}`}
+            />
+          ))}
+        </div>
+        <div className="text-muted-foreground flex justify-between text-[11px]">
+          <span>30 days ago</span>
+          <span>today</span>
+        </div>
+      </div>
+
+      <div className="flex shrink-0 flex-col gap-0.5 text-xs md:w-44 md:items-end md:text-right">
+        <span className={cn("tnum text-sm font-medium", health === "bad" ? "text-tone-bad" : health === "warn" ? "text-tone-warn" : "")}>
+          {sites === null ? "—" : `${sites.up} of ${sites.total} up`}
+        </span>
+        {sites?.uptime30d != null && (
+          <span className="text-muted-foreground tnum">{uptimeLabel(sites.uptime30d)} over 30 days</span>
+        )}
+        {sites && sites.down.length > 1 && (
+          <span className="text-tone-warn truncate" title={sites.down.join(", ")}>
+            Down: {sites.down.join(", ")}
+          </span>
+        )}
+        {sites && sites.off.length > 0 && (
+          <span className="text-muted-foreground truncate" title="Switched off on purpose">
+            Off: {sites.off.join(", ")}
+          </span>
+        )}
+      </div>
+    </a>
+  );
+}
+
+const TINT: Record<Health, string> = {
+  ok: "bg-tone-good/15 text-tone-good",
+  warn: "bg-tone-warn/15 text-tone-warn",
+  bad: "bg-tone-bad/15 text-tone-bad",
+  unknown: "bg-muted text-muted-foreground",
+};
+
+/** The status page's thresholds, so a bar here and there mean the same. */
+function dayTone(u: number | null): string {
+  if (u === null) return "bg-muted";
+  if (u >= 0.9995) return "bg-tone-good/70";
+  if (u >= 0.99) return "bg-tone-good/40";
+  if (u >= 0.95) return "bg-tone-warn/70";
+  return "bg-tone-bad/70";
 }
