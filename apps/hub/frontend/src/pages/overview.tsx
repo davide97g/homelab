@@ -63,7 +63,7 @@ export function OverviewPage({ data }: { data: Summary }) {
 
         <div className="flex flex-col gap-2">
           <FieldLabel className="px-1">Backups and sites</FieldLabel>
-          <SafetyCard backups={data.backups} sites={data.sites} internet={data.internet} />
+          <SafetyCard backups={data.backups} sites={data.sites} internet={data.internet} statusUrl={data.links.status} />
         </div>
 
         <div className="flex flex-col gap-2">
@@ -119,6 +119,7 @@ export function OverviewPage({ data }: { data: Summary }) {
             ["Dokploy", data.links.dokploy],
             ["Jellyfin", data.links.jellyfin],
             ["Cinema", data.links.cinema],
+            ["Status", data.links.status],
           ] as const
         )
           .filter(([, href]) => Boolean(href))
@@ -147,7 +148,9 @@ function SafetyCard({
   backups,
   sites,
   internet,
+  statusUrl,
 }: {
+  statusUrl: string;
   backups: BackupJob[];
   sites: Summary["sites"];
   internet: Summary["internet"];
@@ -197,31 +200,48 @@ function SafetyCard({
                 : `connected · ${durationLabel(internet.uptimeS)}`}
         </span>
       </div>
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2">
-          <Globe className="text-muted-foreground size-3.5" />
-          Public sites
-        </span>
-        <span
-          className={cn(
-            "tnum",
-            siteHealth === "ok" ? "text-muted-foreground" : siteHealth === "unknown" ? "text-muted-foreground" : siteHealth === "bad" ? "text-tone-bad" : "text-tone-warn",
-          )}
-          title={sites?.down.length ? `Down: ${sites.down.join(", ")}` : undefined}
-        >
-          {sites === null ? "not probed" : `${sites.up} of ${sites.total} up`}
-        </span>
-      </div>
-      {sites && sites.down.length > 0 && (
-        <p className="text-tone-warn truncate" title={sites.down.join(", ")}>
-          Down: {sites.down.join(", ")}
-        </p>
-      )}
-      {sites && sites.off.length > 0 && (
-        <p className="text-muted-foreground truncate" title="Switched off on purpose">
-          Off: {sites.off.join(", ")}
-        </p>
-      )}
+      {/* The public sites, recapped, and the way to the page the world sees. */}
+      <a
+        href={statusUrl}
+        target="_blank"
+        rel="noreferrer"
+        className="hover:bg-muted/60 -mx-2 flex flex-col gap-1 rounded-md px-2 py-1.5 transition-colors"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="flex items-center gap-2">
+            <Globe className="text-muted-foreground size-3.5" />
+            Public sites
+          </span>
+          <span
+            className={cn(
+              "tnum",
+              siteHealth === "ok" ? "text-muted-foreground" : siteHealth === "unknown" ? "text-muted-foreground" : siteHealth === "bad" ? "text-tone-bad" : "text-tone-warn",
+            )}
+            title={sites?.down.length ? `Down: ${sites.down.join(", ")}` : undefined}
+          >
+            {sites === null ? "not probed" : `${sites.up} of ${sites.total} up`}
+          </span>
+        </div>
+        {sites && sites.down.length > 0 && (
+          <p className="text-tone-warn truncate" title={sites.down.join(", ")}>
+            Down: {sites.down.join(", ")}
+          </p>
+        )}
+        {sites && sites.off.length > 0 && (
+          <p className="text-muted-foreground truncate" title="Switched off on purpose">
+            Off: {sites.off.join(", ")}
+          </p>
+        )}
+        <div className="text-muted-foreground flex items-center justify-between gap-2">
+          <span className="tnum whitespace-nowrap" title="Share of the last 30 days the sites answered">
+            {sites?.uptime30d != null ? `${uptimeLabel(sites.uptime30d)} · 30 d` : ""}
+          </span>
+          <span className="flex items-center gap-0.5 whitespace-nowrap" title={statusUrl}>
+            Status page
+            <ArrowUpRight className="size-3" />
+          </span>
+        </div>
+      </a>
     </div>
   );
 }
@@ -241,4 +261,10 @@ function durationLabel(s: number): string {
   if (s >= 2 * 86400) return `${Math.floor(s / 86400)} d`;
   if (s >= 2 * 3600) return `${Math.floor(s / 3600)} h`;
   return `${Math.max(1, Math.floor(s / 60))} min`;
+}
+
+/** 99.94%, 100%: two decimals, because the interesting differences are there. */
+function uptimeLabel(x: number): string {
+  const p = x * 100;
+  return `${p >= 99.995 ? "100" : p.toFixed(2)}%`;
 }

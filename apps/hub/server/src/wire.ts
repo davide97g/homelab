@@ -156,6 +156,9 @@ export type SitesSummary = {
   /** Optional sites (probe label optional="yes") that are off now: switched
    *  off on purpose, so not a fault and not in total, up or down. */
   off: string[];
+  /** Share of the last 30 days the counted sites answered, 0..1, the same
+   *  figure the status page shows; null before there is history. */
+  uptime30d: number | null;
 };
 
 export type Summary = {
@@ -171,7 +174,7 @@ export type Summary = {
   sites: SitesSummary | null;
   /** The FRITZ!Box's line to the provider; null when the exporter is silent. */
   internet: InternetSummary | null;
-  links: Record<"grafana" | "dokploy" | "jellyfin" | "jellyseerr" | "cinema" | "immich", string>;
+  links: Record<"grafana" | "dokploy" | "jellyfin" | "jellyseerr" | "cinema" | "immich" | "status", string>;
 };
 
 export type SessionResponse = { authenticated: boolean };

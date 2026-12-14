@@ -100,12 +100,19 @@ export async function collectInternet(): Promise<InternetSummary | null> {
 }
 
 export async function collectSites(): Promise<SitesSummary | null> {
-  const rows = await instant(`probe_success{job="blackbox-public"}`);
+  const [rows, uptime] = await Promise.all([
+    instant(`probe_success{job="blackbox-public"}`),
+    // Only the sites probed now, and only the counted ones: a removed site's
+    // history, or an optional one's (judged by its label today), would drag it.
+    instant(
+      `avg(avg_over_time(probe_success{job="blackbox-public"}[30d]) and on(instance) probe_success{job="blackbox-public",optional!="yes"})`,
+    ),
+  ]);
   if (rows.length === 0) return null;
   const name = (r: (typeof rows)[number]) => r.labels.service ?? r.labels.instance ?? "?";
   const optional = (r: (typeof rows)[number]) => r.labels.optional === "yes";
   const off = rows.filter((r) => optional(r) && r.value !== 1).map(name).sort();
   const counted = rows.filter((r) => !(optional(r) && r.value !== 1));
   const down = counted.filter((r) => r.value !== 1).map(name).sort();
-  return { total: counted.length, up: counted.length - down.length, down, off };
+  return { total: counted.length, up: counted.length - down.length, down, off, uptime30d: uptime[0]?.value ?? null };
 }

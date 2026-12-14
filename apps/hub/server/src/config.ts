@@ -209,6 +209,8 @@ export const config = {
     // Both of these live on the NAS and are only ever reached by their public
     // hostnames, so there is no port fallback that would work.
     cinema: CINEMA_PUBLIC_URL,
+    // The public status page (apps/status), fed from the same probes.
+    status: process.env.STATUS_PUBLIC_URL ?? "https://status.davideghiotto.it",
     immich: process.env.IMMICH_PUBLIC_URL ?? "",
     adguard: publicUrl("ADGUARD_PUBLIC_URL", 3053),
     // A caption-grade address like topology's: the browser opens it, and on the
