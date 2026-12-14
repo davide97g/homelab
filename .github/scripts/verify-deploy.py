@@ -46,7 +46,10 @@ def pinned_images(path: str) -> list[str]:
 
 
 def fetch(url: str, headers: dict[str, str]) -> dict:
-    req = urllib.request.Request(url, headers=headers)
+    # Cloudflare's browser integrity check answers urllib's default
+    # "Python-urllib/3.x" with 403 (error 1010) before Access even looks at
+    # the service token, so name ourselves.
+    req = urllib.request.Request(url, headers={"User-Agent": "homelab-deploy-verify/1", **headers})
     with urllib.request.urlopen(req, timeout=30) as res:
         body = res.read().decode()
     try:
