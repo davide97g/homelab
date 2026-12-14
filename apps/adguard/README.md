@@ -7,7 +7,7 @@ the house: TVs, phones, apps and the guest Wi-Fi. A Dokploy compose app since 20
 |---|---|
 | DNS | `:53` udp/tcp on the box. LAN and trusted tailnet devices only, through homelab-firewall |
 | Web UI | `http://debian:3053` (LAN, tailnet). Not on the tunnel |
-| Image | `adguard/adguardhome:v0.107.79`, pinned. Renovate bumps it |
+| Image | `adguard/adguardhome:v1.0.2`, pinned. Renovate bumps it |
 | Volumes | `adguard_conf` (AdGuardHome.yaml, the admin's password hash), `adguard_work` (query log, stats, lists) |
 | Admin login | `~/.config/homelab/adguard.env` on the box, mode 600 |
 

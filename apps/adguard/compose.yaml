@@ -9,7 +9,7 @@
 # would be used for DDoS amplification.
 services:
   adguard:
-    image: adguard/adguardhome:v1.0.0
+    image: adguard/adguardhome:v1.0.2
     container_name: adguard
     restart: unless-stopped
     ports:
