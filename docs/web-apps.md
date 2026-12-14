@@ -35,12 +35,8 @@ domain, **not** behind Access. No CI; released with one `compose.deploy` call.
 `echo.davideghiotto.it` (voice-clone demo of [echo](https://github.com/davide97g/echo), compose app
 `echo-demo-qxdnww`) was removed 2026-12-09: Dokploy app, image, `~/echo-demo`, tunnel rule and CNAME
 all deleted. The reference clip is kept on the box in `~/backups/echo-demo-reference` (mode 700).
-`slowgram.davideghiotto.it` is the landing page (plus `/privacy/` and `/support/` for the App Store
-listing) of [Slowgram](https://github.com/davide97g/slowgram), added 2026-10-24: compose app
-`slowgram-site-a3rjn4` in project `slowgram`, compose path `./site/compose.yml`, built like buriko's —
-nginx image of the static `site/public/`, Dokploy domain on service `web` port 80, tunnel to
-`http://localhost:80`. Private repo, visible to the Dokploy GitHub app. Not behind Access. No CI; a
-release is one `compose.deploy` call (`DOKPLOY_COMPOSE_ID_SLOWGRAM_SITE` in `.env`).
+`slowgram.davideghiotto.it` (landing of Slowgram) was removed 2026-12-14: the Dokploy app was
+already gone; tunnel rule, CNAME and status probe deleted.
 `aftergrowth.davideghiotto.it` is [Aftergrowth](https://github.com/davide97g/aftergrowth), the cozy
 sky-island witch game, added 2026-10-25: compose app `aftergrowth-wxf9t7` in project `aftergrowth`,
 compose path `./deploy/compose.yml`. One Node container (the built game plus the WebSocket island hub

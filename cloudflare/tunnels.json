@@ -195,11 +195,6 @@
       },
       {
         "service": "http://localhost:80",
-        "hostname": "slowgram.davideghiotto.it",
-        "originRequest": {}
-      },
-      {
-        "service": "http://localhost:80",
         "hostname": "aftergrowth.davideghiotto.it",
         "originRequest": {}
       },
