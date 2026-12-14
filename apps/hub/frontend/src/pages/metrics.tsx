@@ -35,19 +35,33 @@ const PANELS: Record<"compute" | "power" | "network", { panels: PanelSpec[]; not
     note: "Wall power exists only for the mini PC — it is the machine on the metering plug.",
   },
   network: {
-    panels: [{ id: "net.throughput", wide: true, height: 240 }, { id: "net.errors" }, { id: "net.containers" }],
+    panels: [
+      { id: "net.throughput", wide: true, height: 240 },
+      { id: "net.internet", wide: true },
+      { id: "net.errors" },
+      { id: "net.containers" },
+    ],
+    note: "The Internet line exists only under the mini PC: it is the FRITZ!Box's count for the whole house.",
   },
 };
 
 export function MetricsTabs({ data, tab }: { data: Summary; tab: "compute" | "power" | "network" | "storage" }) {
   return (
-    <div className="space-y-4">
-      <SubNav tabs={METRIC_TABS} label="Metrics" />
-      {tab === "storage" ? (
+    // The tabs ride in the chart pages' own sticky toolbar, beside the range.
+    // Storage leads with its capacity recap, so there they sit above it.
+    tab === "storage" ? (
+      <div className="space-y-4">
+        <SubNav tabs={METRIC_TABS} label="Metrics" />
         <StoragePage data={data} />
-      ) : (
-        <MetricsPage key={tab} data={data} panels={PANELS[tab].panels} note={PANELS[tab].note} />
-      )}
-    </div>
+      </div>
+    ) : (
+      <MetricsPage
+        key={tab}
+        data={data}
+        panels={PANELS[tab].panels}
+        note={PANELS[tab].note}
+        leading={<SubNav tabs={METRIC_TABS} label="Metrics" />}
+      />
+    )
   );
 }

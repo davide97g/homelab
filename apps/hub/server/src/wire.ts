@@ -143,11 +143,19 @@ export type BackupJob = {
 };
 
 /** The public sites blackbox probes. */
+export type InternetSummary = {
+  connected: boolean;
+  uptimeS: number | null;
+};
+
 export type SitesSummary = {
   total: number;
   up: number;
   /** Names of the ones failing now. */
   down: string[];
+  /** Optional sites (probe label optional="yes") that are off now: switched
+   *  off on purpose, so not a fault and not in total, up or down. */
+  off: string[];
 };
 
 export type Summary = {
@@ -161,6 +169,8 @@ export type Summary = {
   containers: ContainerSummary;
   backups: BackupJob[];
   sites: SitesSummary | null;
+  /** The FRITZ!Box's line to the provider; null when the exporter is silent. */
+  internet: InternetSummary | null;
   links: Record<"grafana" | "dokploy" | "jellyfin" | "jellyseerr" | "cinema" | "immich", string>;
 };
 

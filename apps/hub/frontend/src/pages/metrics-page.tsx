@@ -22,6 +22,7 @@ export function MetricsPage({
   panels,
   machines = ["homelab", "nas"],
   note,
+  leading,
 }: {
   /** Only needed for the machine headers, so a single-machine page — the NAS
    *  page embeds one of these — does not have to carry the summary around. */
@@ -29,6 +30,9 @@ export function MetricsPage({
   panels: PanelSpec[];
   machines?: Instance[];
   note?: string;
+  /** Controls that belong on the same row as the range, ahead of it -- the
+   *  Metrics tabs -- so a page has one toolbar rather than two stacked. */
+  leading?: React.ReactNode;
 }) {
   const [range, setRange] = useState<Range>("6h");
   const [view, setView] = useState<View>(machines.length > 1 ? "both" : (machines[0] ?? "homelab"));
@@ -65,6 +69,7 @@ export function MetricsPage({
         )}
       >
         <div className="flex flex-wrap items-center gap-3">
+          {leading}
           <RangePicker value={range} onChange={setRange} />
           {note && <p className="text-muted-foreground max-w-prose text-[11px]">{note}</p>}
         </div>

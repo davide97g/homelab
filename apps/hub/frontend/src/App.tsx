@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { LoginCard } from "@/components/shell/login-card";
 import { initialExpanded, rememberSidebar, Sidebar, TabBar } from "@/components/shell/sidebar";
@@ -100,13 +100,21 @@ function Shell({ onSignedOut }: { onSignedOut: () => void }) {
           )}
 
           {data && (
-            <Routes>
-              {PAGES.map(({ path, element }) => (
-                <Route key={path} path={path} element={element(data)} />
-              ))}
-              {/* Any unknown path lands on the overview rather than a dead end. */}
-              <Route path="*" element={PAGES[0]!.element(data)} />
-            </Routes>
+            <Suspense
+              fallback={
+                <div className="flex h-72 items-center justify-center">
+                  <Booting label="loading the page" />
+                </div>
+              }
+            >
+              <Routes>
+                {PAGES.map(({ path, element }) => (
+                  <Route key={path} path={path} element={element(data)} />
+                ))}
+                {/* Any unknown path lands on the overview rather than a dead end. */}
+                <Route path="*" element={PAGES[0]!.element(data)} />
+              </Routes>
+            </Suspense>
           )}
 
           {!data && !error && (

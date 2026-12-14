@@ -360,6 +360,33 @@ export const SERIES: Record<string, SeriesDef> = {
       },
     ],
   },
+  // The FRITZ!Box's own counters (fritz-exporter, UPnP IGD), so this is the
+  // whole household's Internet traffic, not one machine's. Shown under the box
+  // because the box is the machine that scrapes it.
+  "net.internet": {
+    title: "Internet line",
+    description: "Everything in the house, read off the FRITZ!Box. Upload is drawn below the axis.",
+    unit: "bitsPerSec",
+    kind: "area",
+    minStepS: 30,
+    instances: ["homelab"],
+    optional: true,
+    exprs: [
+      {
+        expr: (c) => `rate(fritz_wan_receive_bytes_total{instance="fritzbox"}[${c.window}]) * 8`,
+        legend: "download",
+        color: "chart-2",
+        area: true,
+      },
+      {
+        expr: (c) => `rate(fritz_wan_transmit_bytes_total{instance="fritzbox"}[${c.window}]) * 8`,
+        legend: "upload",
+        color: "chart-1",
+        area: true,
+        mirror: true,
+      },
+    ],
+  },
   "net.errors": {
     title: "Errors, drops and flaps",
     description: "Flat at zero is the expected shape. Anything else is a cable, a port or a driver.",

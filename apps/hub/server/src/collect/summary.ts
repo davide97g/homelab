@@ -5,7 +5,7 @@ import { soft } from "../http.js";
 import { alerts as promAlerts, scalar } from "../prom/client.js";
 import type { Alert, ContainerSummary, HostSummary, PowerSummary, Summary } from "../wire.js";
 import { checkAlerts } from "./checks.js";
-import { collectBackups, collectSites } from "./health.js";
+import { collectBackups, collectInternet, collectSites } from "./health.js";
 import { collectContainers, collectHost, HOSTS } from "./host.js";
 
 const cache = new Cache(config.cacheMs);
@@ -88,7 +88,7 @@ function emptyContainers(): ContainerSummary {
  *  gone quiet over a relayed tailnet hop would otherwise hold the mini PC's
  *  numbers hostage. */
 async function assemble(): Promise<Summary> {
-  const [homelab, nas, power, alertList, containers, backups, sites] = await Promise.all([
+  const [homelab, nas, power, alertList, containers, backups, sites, internet] = await Promise.all([
     soft(collectHost("homelab")),
     soft(collectHost("nas")),
     soft(collectPower()),
@@ -96,6 +96,7 @@ async function assemble(): Promise<Summary> {
     soft(collectContainers()),
     soft(collectBackups()),
     soft(collectSites()),
+    soft(collectInternet()),
   ]);
 
   const containerSummary: ContainerSummary = containers
@@ -132,6 +133,7 @@ async function assemble(): Promise<Summary> {
     containers: containerSummary,
     backups: backups ?? [],
     sites: sites ?? null,
+    internet: internet ?? null,
     links: config.links,
   };
 }

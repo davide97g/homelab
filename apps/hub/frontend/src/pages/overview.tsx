@@ -1,9 +1,10 @@
 import type { BackupJob, Health, Summary } from "@wire";
-import { ArrowUpRight, BellOff, Boxes, Globe, ShieldCheck, Zap } from "lucide-react";
+import { useState } from "react";
+import { ArrowUpRight, BellOff, Boxes, Globe, Router, ShieldCheck, Zap } from "lucide-react";
 import { Link } from "react-router-dom";
 import { AlertStrip } from "@/components/cards/alert-strip";
 import { DeviceCard } from "@/components/cards/device-card";
-import { FieldLabel } from "@/components/primitives";
+import { FieldLabel, Segmented } from "@/components/primitives";
 import { sinceLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -16,13 +17,35 @@ import { cn } from "@/lib/utils";
 export function OverviewPage({ data }: { data: Summary }) {
   const { homelab: box, nas } = data.hosts;
   const power = data.power;
+  const [range, setRange] = useState<"24h" | "7d">(readRange);
   const firing = data.alerts.filter((a) => a.state === "firing");
 
   return (
     <div className="space-y-5">
-      <section className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <DeviceCard host={box} to="/metrics/compute" />
-        <DeviceCard host={nas} to="/nas" />
+      <section className="space-y-2">
+        <div className="flex items-center justify-between gap-3 px-1">
+          <FieldLabel>Devices</FieldLabel>
+          <Segmented<"24h" | "7d">
+            label="Sparkline range"
+            options={[
+              { value: "24h", label: "24 h" },
+              { value: "7d", label: "7 days" },
+            ]}
+            value={range}
+            onChange={(next) => {
+              setRange(next);
+              try {
+                localStorage.setItem(RANGE_KEY, next);
+              } catch {
+                // Forgetting the choice between visits is fine.
+              }
+            }}
+          />
+        </div>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <DeviceCard host={box} to="/metrics/compute" range={range} />
+          <DeviceCard host={nas} to="/nas" range={range} />
+        </div>
       </section>
 
       <section className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -40,7 +63,7 @@ export function OverviewPage({ data }: { data: Summary }) {
 
         <div className="flex flex-col gap-2">
           <FieldLabel className="px-1">Backups and sites</FieldLabel>
-          <SafetyCard backups={data.backups} sites={data.sites} />
+          <SafetyCard backups={data.backups} sites={data.sites} internet={data.internet} />
         </div>
 
         <div className="flex flex-col gap-2">
@@ -120,7 +143,15 @@ const DOT: Record<Health, string> = {
 /** Whether a disaster would be survivable: the last good backup each way, the
  *  last restore drill, and whether the public sites answer. One row each, a
  *  dot for the verdict, colour only where it is not fine. */
-function SafetyCard({ backups, sites }: { backups: BackupJob[]; sites: Summary["sites"] }) {
+function SafetyCard({
+  backups,
+  sites,
+  internet,
+}: {
+  backups: BackupJob[];
+  sites: Summary["sites"];
+  internet: Summary["internet"];
+}) {
   const siteHealth: Health = sites === null ? "unknown" : sites.down.length === 0 ? "ok" : sites.up === 0 ? "bad" : "warn";
   return (
     <div className="neu flex flex-1 flex-col gap-2.5 p-4 text-xs">
@@ -150,6 +181,24 @@ function SafetyCard({ backups, sites }: { backups: BackupJob[]; sites: Summary["
       ))}
       <div className="mt-auto flex items-center justify-between gap-2 border-t pt-2.5">
         <span className="flex items-center gap-2">
+          <Router className="text-muted-foreground size-3.5" />
+          Internet line
+        </span>
+        <span
+          className={cn("tnum", internet && !internet.connected ? "text-tone-bad" : "text-muted-foreground")}
+          title="The FRITZ!Box's connection to the provider"
+        >
+          {internet === null
+            ? "not reporting"
+            : !internet.connected
+              ? "disconnected"
+              : internet.uptimeS === null
+                ? "connected"
+                : `connected · ${durationLabel(internet.uptimeS)}`}
+        </span>
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-2">
           <Globe className="text-muted-foreground size-3.5" />
           Public sites
         </span>
@@ -168,6 +217,28 @@ function SafetyCard({ backups, sites }: { backups: BackupJob[]; sites: Summary["
           Down: {sites.down.join(", ")}
         </p>
       )}
+      {sites && sites.off.length > 0 && (
+        <p className="text-muted-foreground truncate" title="Switched off on purpose">
+          Off: {sites.off.join(", ")}
+        </p>
+      )}
     </div>
   );
+}
+
+const RANGE_KEY = "hub.overview.range";
+
+function readRange(): "24h" | "7d" {
+  try {
+    return localStorage.getItem(RANGE_KEY) === "7d" ? "7d" : "24h";
+  } catch {
+    return "24h";
+  }
+}
+
+/** "63 d", "5 h", "12 min": how long the line has held, coarse on purpose. */
+function durationLabel(s: number): string {
+  if (s >= 2 * 86400) return `${Math.floor(s / 86400)} d`;
+  if (s >= 2 * 3600) return `${Math.floor(s / 3600)} h`;
+  return `${Math.max(1, Math.floor(s / 60))} min`;
 }

@@ -37,15 +37,18 @@ export function DeviceCard({
   host,
   to,
   extra,
+  range = "24h",
 }: {
   host: HostSummary;
+  /** How far back the sparklines reach. */
+  range?: "24h" | "7d";
   /** The device's own page. */
   to: string;
   /** One more fact for the header, such as wall power where it is measured. */
   extra?: string;
 }) {
   const instance = host.id as Instance;
-  const series = useSeries(SERIES_IDS, "24h", instance, host.status !== "down");
+  const series = useSeries(SERIES_IDS, range, instance, host.status !== "down");
   const uptime = host.metrics.find((m) => m.id === "uptime");
 
   return (
@@ -89,6 +92,7 @@ export function DeviceCard({
                 metric={m}
                 values={frame?.lines[0]?.values ?? []}
                 domain={frame?.domain}
+                range={range}
               />
             );
           })}
@@ -112,7 +116,9 @@ function Tile({
   metric,
   values,
   domain,
+  range,
 }: {
+  range: "24h" | "7d";
   label: string;
   icon: typeof Cpu;
   metric: Metric | undefined;
@@ -139,8 +145,8 @@ function Tile({
           {metric?.hint ?? ""}
         </span>
         {peak !== null && (
-          <span className="tnum shrink-0" title="Highest in the last 24 hours">
-            24h max {Math.round(peak)}
+          <span className="tnum shrink-0" title={`Highest in the last ${range === "24h" ? "24 hours" : "7 days"}`}>
+            {range} max {Math.round(peak)}
             {unit}
           </span>
         )}

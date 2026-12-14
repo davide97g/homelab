@@ -1,5 +1,5 @@
 import { instant } from "../prom/client.js";
-import type { BackupJob, DiskHealth, Health, SitesSummary } from "../wire.js";
+import type { BackupJob, DiskHealth, Health, InternetSummary, SitesSummary } from "../wire.js";
 
 // The "is everything safe" half of the overview: disks, backups, public sites.
 // All three read series that already exist for alerting, so the hub and
@@ -89,12 +89,23 @@ export async function collectBackups(): Promise<BackupJob[]> {
   );
 }
 
+export async function collectInternet(): Promise<InternetSummary | null> {
+  const [up, connected, uptime] = await Promise.all([
+    instant(`fritz_up{instance="fritzbox"}`),
+    instant(`fritz_wan_connected{instance="fritzbox"}`),
+    instant(`fritz_wan_uptime_seconds{instance="fritzbox"}`),
+  ]);
+  if (up[0]?.value !== 1) return null;
+  return { connected: connected[0]?.value === 1, uptimeS: uptime[0]?.value ?? null };
+}
+
 export async function collectSites(): Promise<SitesSummary | null> {
   const rows = await instant(`probe_success{job="blackbox-public"}`);
   if (rows.length === 0) return null;
-  const down = rows
-    .filter((r) => r.value !== 1)
-    .map((r) => r.labels.service ?? r.labels.instance ?? "?")
-    .sort();
-  return { total: rows.length, up: rows.length - down.length, down };
+  const name = (r: (typeof rows)[number]) => r.labels.service ?? r.labels.instance ?? "?";
+  const optional = (r: (typeof rows)[number]) => r.labels.optional === "yes";
+  const off = rows.filter((r) => optional(r) && r.value !== 1).map(name).sort();
+  const counted = rows.filter((r) => !(optional(r) && r.value !== 1));
+  const down = counted.filter((r) => r.value !== 1).map(name).sort();
+  return { total: counted.length, up: counted.length - down.length, down, off };
 }
