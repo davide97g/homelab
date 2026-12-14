@@ -1,5 +1,5 @@
 import type { Summary } from "@wire";
-import { Activity, LogOut, RefreshCw, Sparkles } from "lucide-react";
+import { Activity, LogOut, RefreshCw } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { StatusDot, STATUS_LABEL } from "@/components/primitives";
 import { activeRoute } from "@/components/shell/sidebar";
@@ -31,7 +31,6 @@ export function TopBar({
   loading,
   stuck,
   onSignOut,
-  onAsk,
 }: {
   data: Summary | null;
   refreshedAt: number | null;
@@ -39,7 +38,6 @@ export function TopBar({
   /** The page has scrolled under the bar: it turns to glass. */
   stuck: boolean;
   onSignOut: () => void;
-  onAsk: () => void;
 }) {
   const { pathname } = useLocation();
   const route = activeRoute(pathname);
@@ -109,15 +107,6 @@ export function TopBar({
       )}
 
       <div className="flex shrink-0 items-center gap-2">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button size="icon-lg" className="size-11 rounded-lg" aria-label="Ask for a chart" onClick={onAsk}>
-              <Sparkles className="transition-transform duration-300 group-hover/button:scale-110" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Ask for a chart — ⌘K</TooltipContent>
-        </Tooltip>
-
         <Tooltip>
           <TooltipTrigger asChild>
             <Button

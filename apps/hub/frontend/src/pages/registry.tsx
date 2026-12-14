@@ -1,7 +1,6 @@
 import type { Summary } from "@wire";
 import { Navigate } from "react-router-dom";
 import { ActionsPage } from "@/pages/actions";
-import { AskPage } from "@/pages/ask";
 import { ContainersPage } from "@/pages/containers";
 import { LogsPage } from "@/pages/logs";
 import { MapPage } from "@/pages/map";
@@ -32,8 +31,6 @@ export const PAGES: { path: string; element: (data: Summary) => React.ReactNode 
   // The open-weight archive on the NAS, and what each model would need to run.
   { path: "/models", element: () => <ModelsPage /> },
   { path: "/actions", element: () => <ActionsPage /> },
-  // Answers someone kept. The composer that produces them is in the shell.
-  { path: "/ask", element: () => <AskPage /> },
 
   // Old addresses, from before the sections were folded together. Kept so
   // bookmarks and the topology's own links still land somewhere.

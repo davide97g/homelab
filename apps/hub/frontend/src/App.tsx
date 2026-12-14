@@ -1,14 +1,12 @@
-import type { AskStatus } from "@wire";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
-import { AskComposer } from "@/components/ask/composer";
 import { LoginCard } from "@/components/shell/login-card";
 import { initialExpanded, rememberSidebar, Sidebar, TabBar } from "@/components/shell/sidebar";
 import { Booting } from "@/components/shell/trace";
 import { TopBar } from "@/components/shell/top-bar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { usePoll } from "@/hooks/use-poll";
-import { fetchAskStatus, fetchSession, fetchSummary, logout } from "@/lib/api";
+import { fetchSession, fetchSummary, logout } from "@/lib/api";
 import { PAGES } from "@/pages/registry";
 
 export default function App() {
@@ -37,40 +35,9 @@ function Shell({ onSignedOut }: { onSignedOut: () => void }) {
   const load = useCallback((signal: AbortSignal) => fetchSummary(signal), []);
   const { data, error, loading, expired, refreshedAt } = usePoll(load, 5000);
   const [expanded, setExpanded] = useState(initialExpanded);
-  const [asking, setAsking] = useState(false);
-  // A question typed somewhere other than the composer (the sidebar panel):
-  // the composer opens already answering it.
-  const [question, setQuestion] = useState<string | null>(null);
   const [stuck, setStuck] = useState(false);
   const scroller = useRef<HTMLElement>(null);
-  const [askStatus, setAskStatus] = useState<AskStatus | null>(null);
   const location = useLocation();
-
-  // Read once. A box with no key still gets the composer -- it opens and says
-  // which variable is missing, rather than a CTA that quietly does nothing.
-  useEffect(() => {
-    fetchAskStatus()
-      .then(setAskStatus)
-      .catch(() => setAskStatus({ ok: false, why: "could not reach the hub" }));
-  }, []);
-
-  // The shortcut lives here rather than in the composer, because the composer
-  // does not exist until it is open and something has to be listening.
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault();
-        setAsking(true);
-      }
-    }
-    const open = () => setAsking(true);
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("hub:ask", open);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("hub:ask", open);
-    };
-  }, []);
 
   useSpotlight();
 
@@ -84,11 +51,6 @@ function Shell({ onSignedOut }: { onSignedOut: () => void }) {
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => el.removeEventListener("scroll", onScroll);
   }, [location.pathname]);
-
-  function ask(q?: string) {
-    setQuestion(q ?? null);
-    setAsking(true);
-  }
 
   useEffect(() => {
     if (expired) onSignedOut();
@@ -122,7 +84,6 @@ function Shell({ onSignedOut }: { onSignedOut: () => void }) {
           loading={loading}
           stuck={stuck}
           onSignOut={() => void signOut()}
-          onAsk={() => ask()}
         />
 
         {/* The bottom padding clears the phone tab bar and the home indicator,
@@ -158,17 +119,6 @@ function Shell({ onSignedOut }: { onSignedOut: () => void }) {
 
       <TabBar onSignOut={() => void signOut()} />
 
-      {/* Outside <main>, so it is not remounted by the route key and an answer
-          survives navigating underneath it. */}
-      <AskComposer
-        open={asking}
-        question={question}
-        onClose={() => {
-          setAsking(false);
-          setQuestion(null);
-        }}
-        unavailable={askStatus && !askStatus.ok ? askStatus.why : null}
-      />
     </div>
   );
 }

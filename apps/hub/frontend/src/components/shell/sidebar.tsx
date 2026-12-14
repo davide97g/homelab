@@ -12,7 +12,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ScrollText,
-  Sparkles,
   Waypoints,
   Wrench,
 } from "lucide-react";
@@ -46,7 +45,6 @@ export const ROUTES = [
   { to: "/media", icon: Clapperboard, label: "Media pipeline", group: "services" },
   { to: "/models", icon: BrainCircuit, label: "Open models", group: "services" },
   { to: "/actions", icon: Wrench, label: "Actions", group: "control" },
-  { to: "/ask", icon: Sparkles, label: "Pinned answers", group: "control" },
 ] as const satisfies readonly { to: string; icon: LucideIcon; label: string; group: Group }[];
 
 type Route = (typeof ROUTES)[number];
@@ -154,8 +152,7 @@ function NavItem({ route, active, compact }: { route: Route; active: boolean; co
 }
 
 /** Desktop: the floating card on the left. Grouped sections with a black pill
- *  that slides to the page you are on, and the two machines. Asking for a chart
- *  lives in the top bar (and ⌘K), once. */
+ *  that slides to the page you are on, and the two machines. */
 export function Sidebar({
   data,
   expanded,
