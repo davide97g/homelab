@@ -18,7 +18,7 @@
 
 services:
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     container_name: homelab-prometheus
     restart: unless-stopped
     command:
@@ -187,7 +187,7 @@ services:
     # dashboard.
 
   alloy:
-    image: grafana/alloy:v1.22.0
+    image: grafana/alloy:v1.22.1
     container_name: homelab-alloy
     restart: unless-stopped
     depends_on:
@@ -289,7 +289,7 @@ services:
 
   # Probes the public hostnames for the status page (job blackbox-public).
   blackbox:
-    image: prom/blackbox-exporter:v0.29.1
+    image: prom/blackbox-exporter:v0.30.0
     container_name: homelab-blackbox
     restart: unless-stopped
     command:

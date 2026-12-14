@@ -18,7 +18,7 @@
 
 services:
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     container_name: homelab-prometheus
     labels:
       homelab.configs-hash: "30117454150c"
@@ -193,7 +193,7 @@ services:
     # dashboard.
 
   alloy:
-    image: grafana/alloy:v1.22.0
+    image: grafana/alloy:v1.22.1
     container_name: homelab-alloy
     labels:
       homelab.configs-hash: "0e4722591d96"
@@ -299,7 +299,7 @@ services:
 
   # Probes the public hostnames for the status page (job blackbox-public).
   blackbox:
-    image: prom/blackbox-exporter:v0.29.1
+    image: prom/blackbox-exporter:v0.30.0
     container_name: homelab-blackbox
     labels:
       homelab.configs-hash: "83affb8fb807"
