@@ -121,10 +121,30 @@ def main() -> int:
     print(f"expecting {len(images)} pinned images from {compose}; checks: {', '.join(required) or 'containers only'}")
 
     data, verdict, reasons = None, "wait", ["no answer from the hub yet"]
+    refused = 0
     for attempt in range(1, ATTEMPTS + 1):
         try:
             data = fetch(url, headers)
             verdict, reasons = judge(data, images, required)
+            refused = 0
+        except urllib.error.HTTPError as err:
+            # 401 is the hub refusing HUB_CHECKS_TOKEN; 403 is Cloudflare Access
+            # recognising the service token but finding no Service Auth policy
+            # for it on the monitoring app (a wrong token gets a 302 instead).
+            # Neither goes away by waiting, and neither says anything about the
+            # deploy, which Dokploy has already reported done: say so loudly and
+            # stop, rather than turn every deploy red for five minutes.
+            if err.code in (401, 403):
+                refused += 1
+                if refused >= 3:
+                    who = "the hub refused HUB_CHECKS_TOKEN" if err.code == 401 else (
+                        "Cloudflare Access refused the service token: add a Service Auth policy "
+                        "for it on the monitoring app"
+                    )
+                    print(f"::warning::deploy verification could not run: {who} (HTTP {err.code}). "
+                          "Dokploy reported the deploy done; it was not checked further.")
+                    return 0
+            verdict, reasons = "wait", [f"hub: HTTP {err.code}"]
         except (urllib.error.URLError, RuntimeError, KeyError, TimeoutError) as err:
             # The hub restarts when the hub itself is what was deployed.
             verdict, reasons = "wait", [f"hub: {err}"]

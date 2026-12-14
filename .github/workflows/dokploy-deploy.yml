@@ -83,11 +83,24 @@ jobs:
       # shows a green workflow.
       - name: Wait for the deploy to finish
         run: |
+          misses=0
           for _ in $(seq 1 120); do
             sleep 15
-            latest="$(curl -fsS --max-time 30 \
+            # Dokploy answers 502 for a moment now and then mid-build. One bad
+            # poll is not a failed deploy; ten in a row (2.5 min) is.
+            if ! raw="$(curl -fsS --max-time 30 \
               -H "x-api-key: $DOKPLOY_API_KEY" \
-              "$DOKPLOY_URL/api/compose.one?composeId=$DOKPLOY_COMPOSE_ID" |
+              "$DOKPLOY_URL/api/compose.one?composeId=$DOKPLOY_COMPOSE_ID")"; then
+              misses=$((misses + 1))
+              if [ "$misses" -ge 10 ]; then
+                echo "::error::Dokploy stopped answering while ${{ inputs.app }} was deploying"
+                exit 1
+              fi
+              echo "Dokploy did not answer ($misses), polling again"
+              continue
+            fi
+            misses=0
+            latest="$(printf '%s' "$raw" |
               python3 -c 'import json,sys; d=sorted(json.load(sys.stdin)["deployments"], key=lambda x: x["createdAt"]); print(d[-1]["deploymentId"], d[-1]["status"]) if d else print("none idle")')"
             id="${latest%% *}"
             status="${latest##* }"
