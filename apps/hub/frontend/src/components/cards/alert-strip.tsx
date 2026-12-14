@@ -7,10 +7,9 @@ import { cn } from "@/lib/utils";
 
 /** Read-only, and it stays that way.
  *
- *  There is no Alertmanager on the box, so these rules currently fire into
- *  nothing and this is the only place outside Grafana's rules page where they
- *  are visible. An acknowledge button whose state lived only in this process
- *  would be worse than no button: it would look like the alert was handled. */
+ *  Silencing and routing belong to Alertmanager, which sends these to Telegram.
+ *  An acknowledge button whose state lived only in this process would be worse
+ *  than no button: it would look like the alert was handled. */
 export function AlertStrip({ alerts, limit }: { alerts: Alert[]; /** Rows shown before a link to the rest. */ limit?: number }) {
   const shown = limit === undefined ? alerts : alerts.slice(0, limit);
   const hidden = alerts.length - shown.length;

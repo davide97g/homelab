@@ -1,4 +1,4 @@
-import type { Health, HostSummary, Metric } from "@wire";
+import type { DiskHealth, Health, HostSummary, Metric } from "@wire";
 import { ArrowUpRight, Cpu, HardDrive, MemoryStick, Thermometer } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Sparkline } from "@/components/charts/sparkline";
@@ -95,8 +95,9 @@ export function DeviceCard({
         </div>
       )}
 
-      {(uptime?.value != null || extra) && (
-        <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-xs">
+      {host.status !== "down" && (
+        <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-3 text-xs">
+          <DiskLine disks={host.disks} />
           {uptime?.value != null && <span>Up {uptime.display}</span>}
           {extra && <span>{extra}</span>}
         </div>
@@ -145,5 +146,49 @@ function Tile({
         )}
       </span>
     </div>
+  );
+}
+
+/** The disks' health in one line: how many SMART calls healthy, and the
+ *  hottest. Only a disk that is not fine gets named, in its own colour, so a
+ *  healthy machine costs one short phrase. Each disk's detail is on hover. */
+function DiskLine({ disks }: { disks: DiskHealth[] }) {
+  if (disks.length === 0) return <span>SMART not reporting</span>;
+  const trouble = disks.filter((d) => d.health === "warn" || d.health === "bad");
+  const temps = disks.map((d) => d.tempC).filter((t): t is number => t !== null);
+  const hottest = temps.length ? Math.max(...temps) : null;
+  const title = disks
+    .map((d) =>
+      [
+        `${d.device}${d.model ? ` (${d.model})` : ""}`,
+        d.passed === null ? "SMART unknown" : d.passed ? "SMART passed" : "SMART FAILED",
+        d.tempC !== null ? `${Math.round(d.tempC)}°C` : null,
+        d.wearPercent !== null ? `${Math.round(d.wearPercent)}% worn` : null,
+        d.badSectors !== null ? `${d.badSectors} bad sectors` : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    )
+    .join("\n");
+
+  return (
+    <span className="flex items-center gap-1.5" title={title}>
+      <span
+        className={cn(
+          "size-1.5 rounded-full",
+          trouble.some((d) => d.health === "bad") ? "bg-tone-bad" : trouble.length ? "bg-tone-warn" : "bg-tone-good",
+        )}
+      />
+      {trouble.length === 0 ? (
+        <span>
+          {disks.length === 1 ? "Disk healthy" : `${disks.length} disks healthy`}
+          {hottest !== null && ` · ${Math.round(hottest)}°`}
+        </span>
+      ) : (
+        <span className={trouble.some((d) => d.health === "bad") ? "text-tone-bad" : "text-tone-warn"}>
+          {trouble.map((d) => (d.passed === false ? `${d.device} failing` : `${d.device} needs a look`)).join(", ")}
+        </span>
+      )}
+    </span>
   );
 }

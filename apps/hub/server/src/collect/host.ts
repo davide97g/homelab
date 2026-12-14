@@ -3,6 +3,7 @@ import { display } from "../format.js";
 import { byLabel, instant, scalar } from "../prom/client.js";
 import type { Health, HostSummary, Metric, Unit } from "../wire.js";
 import { miniPcHotspots, nasHotspots } from "./hotspots.js";
+import { collectDisks } from "./health.js";
 import { collectArrays } from "./raid.js";
 
 /** Both machines are described by the same shape, and everything that differs
@@ -139,6 +140,7 @@ export async function collectHost(id: "homelab" | "nas"): Promise<HostSummary> {
       uptimeS: null,
       metrics: [],
       hotspots: {},
+      disks: [],
     };
   }
 
@@ -236,7 +238,9 @@ export async function collectHost(id: "homelab" | "nas"): Promise<HostSummary> {
     );
   }
 
-  const worst = metrics.reduce<Health>((acc, m) => {
+  const disks = await collectDisks(i).catch(() => []);
+
+  const worst = [...metrics, ...disks].reduce<Health>((acc, m) => {
     if (m.health === "bad") return "bad";
     if (m.health === "warn" && acc !== "bad") return "warn";
     return acc;
@@ -278,6 +282,7 @@ export async function collectHost(id: "homelab" | "nas"): Promise<HostSummary> {
     uptimeS: uptime,
     metrics,
     hotspots,
+    disks,
   };
 }
 

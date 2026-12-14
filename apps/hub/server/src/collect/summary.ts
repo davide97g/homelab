@@ -5,6 +5,7 @@ import { soft } from "../http.js";
 import { alerts as promAlerts, scalar } from "../prom/client.js";
 import type { Alert, ContainerSummary, HostSummary, PowerSummary, Summary } from "../wire.js";
 import { checkAlerts } from "./checks.js";
+import { collectBackups, collectSites } from "./health.js";
 import { collectContainers, collectHost, HOSTS } from "./host.js";
 
 const cache = new Cache(config.cacheMs);
@@ -19,6 +20,7 @@ function unreachable(id: "homelab" | "nas", error: string): HostSummary {
     uptimeS: null,
     metrics: [],
     hotspots: {},
+    disks: [],
   };
 }
 
@@ -86,12 +88,14 @@ function emptyContainers(): ContainerSummary {
  *  gone quiet over a relayed tailnet hop would otherwise hold the mini PC's
  *  numbers hostage. */
 async function assemble(): Promise<Summary> {
-  const [homelab, nas, power, alertList, containers] = await Promise.all([
+  const [homelab, nas, power, alertList, containers, backups, sites] = await Promise.all([
     soft(collectHost("homelab")),
     soft(collectHost("nas")),
     soft(collectPower()),
     soft(collectAlerts()),
     soft(collectContainers()),
+    soft(collectBackups()),
+    soft(collectSites()),
   ]);
 
   const containerSummary: ContainerSummary = containers
@@ -126,6 +130,8 @@ async function assemble(): Promise<Summary> {
       },
     alerts: [...checkAlerts(), ...(alertList ?? [])],
     containers: containerSummary,
+    backups: backups ?? [],
+    sites: sites ?? null,
     links: config.links,
   };
 }

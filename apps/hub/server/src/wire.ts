@@ -61,6 +61,22 @@ export type HotspotState = {
   value: string;
 };
 
+/** One physical disk, from smartctl-exporter. Every field is optional in
+ *  practice: SATA reports sectors, NVMe reports wear, and a disk that was
+ *  spun down at the last poll reports only what it said before. */
+export type DiskHealth = {
+  device: string;
+  model: string | null;
+  /** SMART's own overall verdict. */
+  passed: boolean | null;
+  tempC: number | null;
+  /** NVMe "percentage used", 0..100+. */
+  wearPercent: number | null;
+  /** Reallocated + pending + offline-uncorrectable sectors (SATA). */
+  badSectors: number | null;
+  health: Health;
+};
+
 export type HostSummary = {
   id: "homelab" | "nas";
   name: string;
@@ -72,6 +88,8 @@ export type HostSummary = {
   uptimeS: number | null;
   metrics: Metric[];
   hotspots: Record<string, HotspotState>;
+  /** Empty when SMART is not reporting for this machine. */
+  disks: DiskHealth[];
 };
 
 export type PowerSummary = {
@@ -112,6 +130,26 @@ export type ContainerSummary = {
   top: ContainerRow[];
 };
 
+/** One scheduled safety job, from the textfile metrics the backup scripts
+ *  write at the end of every run. */
+export type BackupJob = {
+  id: "box" | "nas" | "drill";
+  label: string;
+  /** ISO time of the last successful run. */
+  lastSuccess: string | null;
+  /** Whether the last run, successful or not, exited 0. */
+  lastRunOk: boolean | null;
+  health: Health;
+};
+
+/** The public sites blackbox probes. */
+export type SitesSummary = {
+  total: number;
+  up: number;
+  /** Names of the ones failing now. */
+  down: string[];
+};
+
 export type Summary = {
   at: string;
   /** True when at least one source missed its budget and the numbers below are
@@ -121,6 +159,8 @@ export type Summary = {
   power: PowerSummary;
   alerts: Alert[];
   containers: ContainerSummary;
+  backups: BackupJob[];
+  sites: SitesSummary | null;
   links: Record<"grafana" | "dokploy" | "jellyfin" | "jellyseerr" | "cinema" | "immich", string>;
 };
 
