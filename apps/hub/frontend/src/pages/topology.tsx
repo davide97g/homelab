@@ -1,6 +1,5 @@
-import type { Summary, Topology } from "@wire";
+import type { Topology } from "@wire";
 import { useCallback, useState } from "react";
-import { AlertStrip } from "@/components/cards/alert-strip";
 import { Booting } from "@/components/shell/trace";
 import { TopologyMap } from "@/components/topology/map";
 import { DetailCard, Ledger, Legend, type Focus } from "@/components/topology/panels";
@@ -25,7 +24,7 @@ import { fetchTopology } from "@/lib/api";
  *  is one discrete transfer; a pushed link flows at its real line rate; and the
  *  NAS's own tunnel out to cinema. sits perfectly still, because nothing in this
  *  stack observes it and a gentle idle shimmer there would be a lie. */
-export function TopologyPage({ data }: { data: Summary }) {
+export function TopologyPage() {
   const load = useCallback((signal: AbortSignal) => fetchTopology(signal), []);
   const { data: topology, error } = usePoll<Topology>(load, 5000);
 
@@ -55,7 +54,6 @@ export function TopologyPage({ data }: { data: Summary }) {
     );
   }
 
-  const firing = data.alerts.filter((a) => a.state === "firing");
 
   return (
     // A column that owns the height it was given, so the picture can take
@@ -110,14 +108,6 @@ export function TopologyPage({ data }: { data: Summary }) {
 
       <Legend className="shrink-0 px-1" />
 
-      {/* Only when there is something to say. Read-only: there is no
-          Alertmanager on the box, so an acknowledge button here would have state
-          that lived in one browser and looked like the alert was handled. */}
-      {firing.length > 0 && (
-        <div className="shrink-0">
-          <AlertStrip alerts={data.alerts} limit={3} />
-        </div>
-      )}
     </div>
   );
 }

@@ -61,7 +61,7 @@ export function AlertStrip({ alerts, limit }: { alerts: Alert[]; /** Rows shown 
       })}
       {hidden > 0 && (
         <Link
-          to="/overview"
+          to="/"
           className="text-muted-foreground hover:text-foreground flex items-center gap-1 py-3 text-xs font-medium transition-colors"
         >
           {hidden} more on the overview

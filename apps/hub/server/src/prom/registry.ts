@@ -64,6 +64,9 @@ export type SeriesDef = {
   /** Empty is a normal answer — a sensor the board does not have, a fan that
    *  does not report. The panel hides instead of showing an error. */
   optional?: boolean;
+  /** Drawn by the overview's sparklines only. Kept out of /api/ask, where a
+   *  second "how full is the disk" would split the vote with the real panel. */
+  sparkline?: boolean;
 };
 
 export const RANGE_SECONDS: Record<Range, number> = {
@@ -99,7 +102,76 @@ export function namedSensors(i: Instance): string {
  *  either of them being wrong. */
 export const PSEUDO_FS = "tmpfs|overlay|squashfs|ramfs|devtmpfs|fuse.*|nsfs|iso9660|autofs|efivarfs";
 
+/** The one filesystem each machine is judged on, the same mount the summary
+ *  card reports (collect/host.ts). Not "/" on the NAS: its root is an overlay
+ *  that never moves, while the pool is the number that matters. */
+const MAIN_MOUNT: Record<Instance, string> = { homelab: "/", nas: "/volume1" };
+
 export const SERIES: Record<string, SeriesDef> = {
+  // ——— Overview sparklines: one line each, the same four for every machine ———
+  "spark.temp": {
+    title: "Hottest sensor",
+    asks: "The hottest temperature sensor over time",
+    unit: "celsius",
+    kind: "line",
+    minStepS: 60,
+    instances: ["homelab", "nas"],
+    sparkline: true,
+    exprs: [{ expr: (c) => `max(avg_over_time(node_hwmon_temp_celsius{instance="${c.instance}"}[${c.window}]))`, legend: "max" }],
+  },
+  "spark.cpu": {
+    title: "CPU",
+    asks: "Overall CPU utilisation over time",
+    unit: "percent",
+    kind: "line",
+    minStepS: 60,
+    instances: ["homelab", "nas"],
+    sparkline: true,
+    domain: [0, 100],
+    exprs: [
+      {
+        expr: (c) => `100 - (avg(rate(node_cpu_seconds_total{instance="${c.instance}",mode="idle"}[${c.window}])) * 100)`,
+        legend: "total",
+      },
+    ],
+  },
+  "spark.mem": {
+    title: "Memory",
+    asks: "Share of memory in use over time",
+    unit: "percent",
+    kind: "line",
+    minStepS: 60,
+    instances: ["homelab", "nas"],
+    sparkline: true,
+    domain: [0, 100],
+    exprs: [
+      {
+        expr: (c) =>
+          `100 * (1 - node_memory_MemAvailable_bytes{instance="${c.instance}"} / node_memory_MemTotal_bytes{instance="${c.instance}"})`,
+        legend: "used",
+      },
+    ],
+  },
+  "spark.disk": {
+    title: "Main disk",
+    asks: "How full the main disk is over time",
+    unit: "percent",
+    kind: "line",
+    minStepS: 300,
+    instances: ["homelab", "nas"],
+    sparkline: true,
+    domain: [0, 100],
+    exprs: [
+      {
+        expr: (c) =>
+          `100 * (1 - node_filesystem_avail_bytes{instance="${c.instance}",mountpoint="${MAIN_MOUNT[c.instance]}"}` +
+          ` / node_filesystem_size_bytes{instance="${c.instance}",mountpoint="${MAIN_MOUNT[c.instance]}"})`,
+        legend: "used",
+      },
+    ],
+  },
+
+
   // ——— Compute ———
   "cpu.total": {
     title: "CPU utilisation",

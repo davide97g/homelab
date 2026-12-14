@@ -9,7 +9,6 @@ import {
   type AtlasLayer,
 } from "@/components/atlas/model";
 import { AtlasStage } from "@/components/atlas/stage";
-import { AlertStrip } from "@/components/cards/alert-strip";
 import { Booting } from "@/components/shell/trace";
 import { STATUS_TONE } from "@/components/primitives";
 import { usePoll } from "@/hooks/use-poll";
@@ -99,7 +98,6 @@ export function AtlasPage({ data }: { data: Summary }) {
         ),
       }
     : null;
-  const firing = data.alerts.filter((a) => a.state === "firing");
   const sideNote = [model.containerNote, mediaError && `Services did not load: ${mediaError}`, containersError && `Containers did not load: ${containersError}`]
     .filter((line): line is string => Boolean(line))
     .join(" ");
@@ -153,11 +151,6 @@ export function AtlasPage({ data }: { data: Summary }) {
         </div>
       </div>
 
-      {firing.length > 0 && (
-        <div className="shrink-0">
-          <AlertStrip alerts={data.alerts} limit={3} />
-        </div>
-      )}
     </div>
   );
 }

@@ -112,7 +112,7 @@ function Shell({ onSignedOut }: { onSignedOut: () => void }) {
     // need the same pair.
     <div className="flex h-full pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
       <div className="hidden shrink-0 py-6 pl-6 lg:block">
-        <Sidebar data={data} expanded={expanded} onToggle={toggleSidebar} onAsk={ask} />
+        <Sidebar data={data} expanded={expanded} onToggle={toggleSidebar} />
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">

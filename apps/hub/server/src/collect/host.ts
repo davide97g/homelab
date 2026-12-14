@@ -36,7 +36,7 @@ export const HOSTS: Record<"homelab" | "nas", HostSpec> = {
   nas: {
     id: "nas",
     name: "nas",
-    role: "UGREEN DXP4800 Pro · i3-1315U · 8 GB · via tailnet",
+    role: "UGREEN DXP4800 Pro · i3-1315U · 16 GB · via tailnet",
     job: "node-nas",
     rateWindow: "5m",
     mount: "/volume1",

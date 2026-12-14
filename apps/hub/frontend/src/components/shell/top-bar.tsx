@@ -4,7 +4,6 @@ import { Link, useLocation } from "react-router-dom";
 import { StatusDot, STATUS_LABEL } from "@/components/primitives";
 import { activeRoute } from "@/components/shell/sidebar";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
-import { Trace } from "@/components/shell/trace";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { refreshAll, useRefreshing } from "@/lib/activity";
@@ -48,7 +47,7 @@ export function TopBar({
   const firing = data?.alerts.filter((a) => a.state === "firing") ?? [];
   const estate = data ? estateLine(data) : null;
   const read = refreshedAt ? shortTime(new Date(refreshedAt).toISOString()) : null;
-  const title = route?.label ?? "Overview";
+  const title = pathname === "/nas" ? "NAS" : (route?.label ?? "Overview");
 
   return (
     <header
@@ -76,15 +75,10 @@ export function TopBar({
         </div>
       </div>
 
-      {/* The header's dead space, put to work: the sweep runs while the page is
-          being re-read, beside the timestamp and the button that triggers it. */}
-      <div className="hidden min-w-24 flex-1 px-2 xl:block">
-        <Trace active={refreshing} height={24} />
-      </div>
 
       {estate && (
         <Link
-          to="/overview"
+          to="/"
           className="bg-card hover:bg-card/70 hidden h-11 items-center gap-3 rounded-lg py-1 pr-4 pl-1 transition-colors sm:flex"
         >
           <span className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-md">
@@ -102,7 +96,7 @@ export function TopBar({
 
       {firing.length > 0 && (
         <Link
-          to="/overview"
+          to="/"
           aria-label={`${firing.length} alerts firing`}
           className="bg-card text-tone-bad pop flex h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-xs font-medium"
         >

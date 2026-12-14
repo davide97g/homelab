@@ -136,7 +136,9 @@ function unitLabel(value: number, unit: Unit): string {
 async function run(prompt: string): Promise<AskResponse> {
   // Straight from the registry, not from catalog(): `asks` is written for the
   // model and has no business in a browser payload.
-  const entries = Object.entries(SERIES).map(([id, def]) => ({
+  const entries = Object.entries(SERIES)
+    .filter(([, def]) => !def.sparkline)
+    .map(([id, def]) => ({
     id,
     title: def.title,
     asks: def.asks,
@@ -180,7 +182,7 @@ async function run(prompt: string): Promise<AskResponse> {
   // same check parseRequest makes of the browser, applied to the model for the
   // same reason.
   const ids = candidates
-    .filter((c) => c.score >= WANT_FLOOR && c.id in SERIES)
+    .filter((c) => c.score >= WANT_FLOOR && c.id in SERIES && !SERIES[c.id]!.sparkline)
     .slice(0, MAX_IDS)
     .map((c) => c.id);
 

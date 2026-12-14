@@ -1,26 +1,20 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import type { Summary } from "@wire";
 import {
-  ArrowUp,
+  Activity,
   Boxes,
   BrainCircuit,
   Clapperboard,
-  Cpu,
   Ellipsis,
-  HardDrive,
   LayoutDashboard,
   LogOut,
   type LucideIcon,
-  Network,
-  Orbit,
   PanelLeftClose,
   PanelLeftOpen,
   ScrollText,
-  Server,
   Sparkles,
   Waypoints,
   Wrench,
-  Zap,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -30,11 +24,10 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-type Group = "estate" | "metrics" | "services" | "control";
+type Group = "estate" | "services" | "control";
 
 const GROUP_LABEL: Record<Group, string> = {
   estate: "Estate",
-  metrics: "Metrics",
   services: "Services",
   control: "Control",
 };
@@ -45,17 +38,12 @@ const GROUP_LABEL: Record<Group, string> = {
  *  it said, then the two machine-specific pages and the controls. The groups
  *  are the same walk with headings on it. */
 export const ROUTES = [
-  { to: "/", icon: Waypoints, label: "Topology", group: "estate" },
-  { to: "/atlas", icon: Orbit, label: "Atlas", group: "estate" },
-  { to: "/overview", icon: LayoutDashboard, label: "Overview", group: "estate" },
-  { to: "/compute", icon: Cpu, label: "Compute & thermals", group: "metrics" },
-  { to: "/power", icon: Zap, label: "Power & energy", group: "metrics" },
-  { to: "/network", icon: Network, label: "Network", group: "metrics" },
-  { to: "/storage", icon: HardDrive, label: "Storage", group: "metrics" },
+  { to: "/", icon: LayoutDashboard, label: "Overview", group: "estate" },
+  { to: "/map", icon: Waypoints, label: "Map", group: "estate" },
+  { to: "/metrics", icon: Activity, label: "Metrics", group: "estate" },
   { to: "/containers", icon: Boxes, label: "Containers", group: "services" },
   { to: "/logs", icon: ScrollText, label: "Logs", group: "services" },
   { to: "/media", icon: Clapperboard, label: "Media pipeline", group: "services" },
-  { to: "/nas", icon: Server, label: "NAS", group: "services" },
   { to: "/models", icon: BrainCircuit, label: "Open models", group: "services" },
   { to: "/actions", icon: Wrench, label: "Actions", group: "control" },
   { to: "/ask", icon: Sparkles, label: "Pinned answers", group: "control" },
@@ -63,11 +51,13 @@ export const ROUTES = [
 
 type Route = (typeof ROUTES)[number];
 
-const GROUPS: Group[] = ["estate", "metrics", "services", "control"];
+const GROUPS: Group[] = ["estate", "services", "control"];
 
 /** Which entry a path belongs to. Shared with the top bar so the heading and
  *  the highlight can never disagree about where you are. */
 export function activeRoute(pathname: string): Route | undefined {
+  // A device's own page belongs to the overview it is opened from.
+  if (pathname === "/nas") return ROUTES[0];
   return ROUTES.find((r) => (r.to === "/" ? pathname === "/" : pathname === r.to || pathname.startsWith(`${r.to}/`)));
 }
 
@@ -163,64 +153,17 @@ function NavItem({ route, active, compact }: { route: Route; active: boolean; co
   );
 }
 
-/** The black panel at the foot of the sidebar: ask for a chart from here.
- *  A question typed here opens the composer already answering it. */
-function AskPanel({ onAsk }: { onAsk: (question?: string) => void }) {
-  const [draft, setDraft] = useState("");
-  return (
-    <div className="ink relative flex shrink-0 flex-col gap-3 overflow-hidden rounded-lg p-3.5">
-      <span className="chrome-orb absolute -top-5 -right-5 size-16 opacity-80" aria-hidden />
-      <span className="relative flex items-center gap-2 pr-8 text-sm font-medium">
-        <Sparkles className="size-4" />
-        Ask for a chart
-      </span>
-      <form
-        className="bg-foreground/10 ring-foreground/10 focus-within:ring-foreground/40 relative flex items-center gap-1 rounded-md p-1 pl-2.5 ring-1 transition-shadow"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const q = draft.trim();
-          onAsk(q || undefined);
-          setDraft("");
-        }}
-      >
-        <input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder="power this week…"
-          aria-label="Ask for a chart"
-          className="placeholder:text-foreground/45 h-7 min-w-0 flex-1 bg-transparent text-xs outline-none"
-        />
-        <Button
-          type="submit"
-          size="icon-xs"
-          variant="secondary"
-          aria-label="Ask"
-          className={cn("shrink-0 transition-[opacity,scale]", !draft.trim() && "scale-90 opacity-60")}
-        >
-          <ArrowUp />
-        </Button>
-      </form>
-      <span className="text-foreground/60 relative flex items-center gap-1.5 text-xs">
-        or press
-        <kbd className="bg-foreground/10 rounded px-1 font-mono text-[10px]">⌘K</kbd>
-        anywhere
-      </span>
-    </div>
-  );
-}
-
 /** Desktop: the floating card on the left. Grouped sections with a black pill
- *  that slides to the page you are on, the ask panel, and the two machines. */
+ *  that slides to the page you are on, and the two machines. Asking for a chart
+ *  lives in the top bar (and ⌘K), once. */
 export function Sidebar({
   data,
   expanded,
   onToggle,
-  onAsk,
 }: {
   data: Summary | null;
   expanded: boolean;
   onToggle: () => void;
-  onAsk: (question?: string) => void;
 }) {
   const { pathname } = useLocation();
   const current = activeRoute(pathname);
@@ -282,18 +225,6 @@ export function Sidebar({
       </nav>
 
       <div className={cn("flex shrink-0 flex-col gap-4", compact && "items-center")}>
-        {compact ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button size="icon-lg" variant="secondary" className="size-10 rounded-lg" onClick={() => onAsk()} aria-label="Ask for a chart">
-                <Sparkles />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="right">Ask for a chart (⌘K)</TooltipContent>
-          </Tooltip>
-        ) : (
-          <AskPanel onAsk={onAsk} />
-        )}
 
         {data && (
           <div className={cn("flex flex-col gap-2 border-t pt-4", compact && "items-center border-t-0 pt-0")}>
@@ -302,7 +233,7 @@ export function Sidebar({
               const row = (
                 <Link
                   key={id}
-                  to={id === "nas" ? "/nas" : "/overview"}
+                  to={id === "nas" ? "/nas" : "/metrics/compute"}
                   className="hover:bg-muted -mx-1 flex items-center gap-2.5 rounded-md px-1 py-1 transition-colors"
                   aria-label={compact ? `${host.name}: ${STATUS_LABEL[host.status]}` : undefined}
                 >
@@ -333,9 +264,9 @@ export function Sidebar({
   );
 }
 
-/** The four a phone reaches for: the map, the numbers, what the box said, and
- *  the switches. Everything else is one tap away under More. */
-const TABS = ["/", "/overview", "/logs", "/actions"] as const;
+/** The four a phone reaches for: the devices, the charts, what the box said,
+ *  and the switches. Everything else is one tap away under More. */
+const TABS = ["/", "/metrics", "/logs", "/actions"] as const;
 const MORE = ROUTES.filter((r) => !(TABS as readonly string[]).includes(r.to));
 
 /** Phones and tablets: a floating tab bar above the home indicator, the rest of

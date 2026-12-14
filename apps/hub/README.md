@@ -117,17 +117,20 @@ both inherited from mediarr-dash and both easy to be surprised by:
 
 | Route | State |
 |---|---|
-| `/` Topology | **Built.** The landing page: both flats on a ground plane, every device modelled, and the paths between them animating at their real cadence. WebGL with a flat SVG twin. The cloud column is now *Tunnels out*: the two Cloudflare tunnels plus **ProtonVPN**, reached from the mini PC through the FRITZ!Box and carrying qBittorrent's live rate. |
-| `/atlas` Atlas | **Built.** The same estate, read as what runs on it: media services and containers orbit the machine they belong to. Topology is unchanged. |
-| `/overview` Overview | **Built.** Hero, power dial, the mini PC's headline metrics, energy and cost, busiest containers, the NAS card, alerts, links out. |
-| `/compute` `/power` `/network` | **Built.** The series registry and the uPlot chart layer. |
-| `/storage` | **Built.** The same charts, under an occupancy recap: capacity, free space and the weekly fill trend per filesystem, from `/api/storage`. |
-| `/nas` | **Built.** Pool, md arrays stated honestly, the four bays, sensors, its containers, and its own charts. |
+| `/` Overview | **Built.** The landing page since 2026-12-14: every device read the same way — temperature, CPU, memory and main disk, each with a 24 h sparkline from the `spark.*` series — then alerts, power and containers in one row. Replaced the mini-PC hero overview and the topology as landing. |
+| `/map` `/map/services` | **Built.** Two tabs of one entry. *Paths* is the topology: both flats on a ground plane, every device modelled, and the paths between them animating at their real cadence (WebGL with a flat SVG twin; the cloud column is *Tunnels out*: the two Cloudflare tunnels plus **ProtonVPN**). *Services* is the atlas: the same estate read as what runs on it. |
+| `/metrics/compute` `/power` `/network` | **Built.** Tabs of one Metrics entry over the series registry and the uPlot chart layer. |
+| `/metrics/storage` | **Built.** The same charts, under an occupancy recap: capacity, free space and the weekly fill trend per filesystem, from `/api/storage`. |
+| `/nas` | **Built.** Opened from the NAS card's Details link, not the sidebar. Pool, md arrays stated honestly, the four bays, sensors, its containers, and its own charts. |
 | `/containers` | **Built.** Both machines, running and stopped, with start/stop/restart on the ones the deny-list allows. |
 | `/logs` | **Built.** Loki behind structured filters, with a 5 s live tail. |
 | `/actions` | **Built.** The dispatcher, the media writes, Dokploy redeploy, and the audit. |
+| `/models` Open models | **Built.** The open-weight archive on the NAS and a fit/speed calculator per machine. Static data in `frontend/src/lib/open-models.ts`. |
 | `/ask` Pinned answers | **Built.** Answers kept from the composer. Specs in `localStorage`, re-queried live on every visit. |
 | `/media` | **Built.** The pipeline as a graph: seven services, live numbers on each card, the lists behind them in a drawer, and edges that animate only where something is moving. This is what mediarr-dash used to be — that app was retired on 2026-09-20. Since 2026-09-24 a second row carries the manga stack (`~/manga`): Suwayomi → Kavita → Yomu, collected in `server/src/media/collect/manga.ts`. Suwayomi needs no key; Kavita's is read out of `kavita.db` by `collect-env.sh`; Yomu is asked through `manga.davideghiotto.it`. Since 2026-09-26 qBittorrent sits in a dashed **WireGuard tunnel** frame with a **ProtonVPN** card above it: where peers see the box, forwarded port, what qBittorrent is bound to, and a leak check that compares what qBittorrent's peers report against the box's own egress on the server, so the home IP never reaches the browser. The card carries the **kill switch**, behind a confirmation dialog. See below. Since 2026-09-27 Prowlarr has a second tunnel edge into the frame (`searches · proxy`) and a **Via VPN** row: enabled indexers tagged for an indexer proxy whose host is `gluetun`, out of all enabled ones. An untagged indexer turns the card degraded and names itself. qBittorrent's card has a **Seeding** row, `off` when both stop limits are 0 with the Stop action, and `firewalled` only counts as degraded while something is downloading. A **Pipeline | Network** switch in the header (remembered per browser) swaps the canvas for `components/media/network-graph.tsx`: the same stack cut the other way, inside to outside. Nested boundaries (mini PC › Docker network `mediarr` › gluetun's namespace) and two lanes that leave through the same NIC, FRITZ!Box and ISP: the **sealed** lane (a tube: WireGuard, encrypted before it leaves gluetun, ending at Proton) and the **plain** home lane. Each hop is split in half and says what it can see of each lane. Layout is fixed in the component, not on the server; live values come from the same `/api/media` payload, and the home IP is never in it. With the kill switch engaged the sealed lane turns red and dashed from gluetun outward. |
+
+The old addresses (`/overview`, `/atlas`, `/compute`, `/power`, `/network`,
+`/storage`) redirect to their new homes.
 
 Every route is built. A service whose key has never been collected still draws
 its node — it says which key is missing rather than showing an empty panel that
@@ -387,8 +390,8 @@ stops querying Prometheus about the machine you are not looking at.
 visual language and the hub follows it, so the two read as a pair: a grey studio
 backdrop, flat white cards with no shadow (`.neu` — the name is historical),
 Geist, black for the selected or primary thing and never for a state, colour
-kept for health tones only, and one black "ink" card per page at most (the wall
-power dial on `/overview`). The shell is the same too: a floating sidebar card
+kept for health tones only, and one black "ink" card per page at most. On the
+overview a healthy number is plain text: colour is spent only on warn and bad. The shell is the same too: a floating sidebar card
 with grouped sections and a sliding black pill from `lg` up, a floating tab bar
 with a **More** sheet below it, a large page title, and card-coloured 44px tiles
 for the controls. If autocratico's tokens move, `index.css` here is the copy.
@@ -398,8 +401,8 @@ for the controls. If autocratico's tokens move, `index.css` here is the copy.
 from a desk, and the layout now means it. Four things follow from that and none
 of them should be undone by a "just make it fit" edit later:
 
-- **The numbers come before the picture.** On `/overview` the four headline
-  figures sit above the machine below `sm`, and on `/nas` the machine and its
+- **The numbers come before the picture.** The overview has no picture at
+  all, and on `/nas` the machine and its
   dial sit shoulder to shoulder rather than stacked. Hero first is ~520px of
   picture, which is a whole phone screen, and every figure on the page starts
   below the fold — on a page whose entire job is the figures.

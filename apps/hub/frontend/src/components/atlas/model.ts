@@ -86,7 +86,7 @@ const RING_CAP = 10;
 
 const HREF: Record<string, string> = {
   homelab: "/overview",
-  plug: "/power",
+  plug: "/metrics/power",
   nas: "/nas",
   fritzbox: "/network",
   "nas-router": "/network",

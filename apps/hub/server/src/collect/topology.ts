@@ -204,7 +204,7 @@ export async function collectTopology(): Promise<Topology> {
         metric("plug.today", "Today", plugKwh, "kwh"),
       ],
       alerts: alertsFor("plug", alerts),
-      href: "/power",
+      href: "/metrics/power",
     },
     {
       id: "fritzbox",
