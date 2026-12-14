@@ -68,6 +68,11 @@ def main():
         m = r["metric"]
         ok = float(r["value"][1])
         status = "up" if ok >= 1 else "down" if ok <= 0 else "degraded"
+        # A site switched off on purpose (label optional="yes") is "off", which
+        # the page shows plainly and leaves out of the headline.
+        optional = m.get("optional") == "yes"
+        if optional and status != "up":
+            status = "off"
         values = {round(float(t)): float(v) for t, v in past.get(inst, {}).get("values", [])}
         days = []
         for i in range(DAYS):
@@ -84,6 +89,7 @@ def main():
             "group": m.get("group", "Altro"),
             "url": inst,
             "status": status,
+            "optional": optional,
             "latency_ms": round(float(latency[inst]["value"][1]) * 1000) if inst in latency else None,
             "uptime": round(float(overall[inst]["value"][1]), 5) if inst in overall else None,
             "days": days,

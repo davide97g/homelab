@@ -21,7 +21,7 @@ services:
     image: prom/prometheus:v3.17.0
     container_name: homelab-prometheus
     labels:
-      homelab.configs-hash: "dc52eed22cab"
+      homelab.configs-hash: "a35b7fa6275d"
     restart: unless-stopped
     command:
       - --config.file=/etc/prometheus/prometheus.yml
@@ -128,6 +128,26 @@ services:
     command:
       - --smartctl.interval=300s
       - --smartctl.powermode-check=standby
+    networks:
+      - monitoring
+
+  fritz-exporter:
+    image: python:3.13-alpine
+    container_name: homelab-fritz-exporter
+    labels:
+      homelab.configs-hash: "a6f565eea83e"
+    restart: unless-stopped
+    # The FRITZ!Box's internet line: link and connection state, uptime, and
+    # bytes each way. Read over its UPnP IGD service on :49000, which answers
+    # without a login, so no FRITZ!Box credentials live in this stack. Forty
+    # lines of stdlib, so a bare image with the script as a config, like the
+    # Jellyfin exporter on the NAS.
+    command: ["python", "-u", "/app/fritz_exporter.py"]
+    environment:
+      FRITZ_URL: http://192.168.15.1:49000
+    configs:
+      - source: fritz_exporter_py
+        target: /app/fritz_exporter.py
     networks:
       - monitoring
 
@@ -392,7 +412,8 @@ configs:
         # The public status page (apps/status). Every public hostname, probed
         # from the box the way a visitor reaches it: public DNS, Cloudflare,
         # back down the tunnel. `service` and `group` are what the page shows;
-        # adding a line here is all it takes to add a row there.
+        # adding a line here is all it takes to add a row there. `optional: "yes"`
+        # marks a site that may be off on purpose: shown as off, not as down.
         - job_name: blackbox-public
           scrape_interval: 60s
           scrape_timeout: 15s
@@ -408,8 +429,10 @@ configs:
               labels: {service: "Accounts", group: "Media"}
             - targets: ["https://aftergrowth.davideghiotto.it/"]
               labels: {service: "Aftergrowth", group: "Giochi"}
+            # optional: switched off on purpose now and then. Down reads as
+            # "off" on the hub and the status page, never as a fault.
             - targets: ["https://ciamioncino.davideghiotto.it/"]
-              labels: {service: "Ciamioncino", group: "Giochi"}
+              labels: {service: "Ciamioncino", group: "Giochi", optional: "yes"}
             - targets: ["https://zootycoon.davideghiotto.it/"]
               labels: {service: "Zoolandia", group: "Giochi"}
             - targets: ["https://isoworld.davideghiotto.it/"]
@@ -426,8 +449,6 @@ configs:
               labels: {service: "Homelab", group: "Siti"}
             - targets: ["https://videogiochi.davideghiotto.it/"]
               labels: {service: "Videogiochi", group: "Siti"}
-            - targets: ["https://slowgram.davideghiotto.it/"]
-              labels: {service: "Slowgram", group: "Siti"}
             - targets: ["https://buriko.davideghiotto.it/"]
               labels: {service: "Buriko", group: "Siti"}
             - targets: ["https://get-riddle.davideghiotto.it/"]
@@ -485,6 +506,14 @@ configs:
               replacement: homelab
             - target_label: __address__
               replacement: json-exporter:7979
+
+        - job_name: fritzbox
+          scrape_interval: 30s
+          scrape_timeout: 15s
+          static_configs:
+            - targets: ["fritz-exporter:9111"]
+              labels:
+                instance: fritzbox
 
         - job_name: qbittorrent
           static_configs:
@@ -851,6 +880,85 @@ configs:
                 severity: warning
               annotations:
                 summary: the NAS deploy loop has not looked at main for an hour — pushes to cinema, memories, accounts, nas-agents are not shipping
+
+  # No dollar signs in here: compose would read them as variables.
+  fritz_exporter_py:
+    content: |
+      import os
+      import re
+      import urllib.request
+      from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+      BASE = os.environ.get("FRITZ_URL", "http://192.168.15.1:49000").rstrip("/")
+      CALLS = [
+          ("WANCommonIFC1", "WANCommonInterfaceConfig", "GetAddonInfos"),
+          ("WANCommonIFC1", "WANCommonInterfaceConfig", "GetCommonLinkProperties"),
+          ("WANIPConn1", "WANIPConnection", "GetStatusInfo"),
+      ]
+
+
+      def call(path, service, action):
+          urn = "urn:schemas-upnp-org:service:" + service + ":1"
+          body = (
+              '<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" '
+              's:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body>'
+              "<u:" + action + ' xmlns:u="' + urn + '"/></s:Body></s:Envelope>'
+          ).encode()
+          req = urllib.request.Request(
+              BASE + "/igdupnp/control/" + path,
+              data=body,
+              headers={"Content-Type": 'text/xml; charset="utf-8"', "SoapAction": urn + "#" + action},
+          )
+          with urllib.request.urlopen(req, timeout=8) as res:
+              xml = res.read().decode()
+          return dict(re.findall(r"<New(\w+)>([^<]*)</New", xml))
+
+
+      def num(v):
+          try:
+              return float(v)
+          except (TypeError, ValueError):
+              return None
+
+
+      def collect():
+          values = {}
+          try:
+              for path, service, action in CALLS:
+                  values.update(call(path, service, action))
+              up = 1
+          except Exception as err:
+              print("fritz: " + str(err), flush=True)
+              up = 0
+          rows = [("fritz_up", up)]
+          if up:
+              rows += [
+                  ("fritz_wan_link_up", 1 if values.get("PhysicalLinkStatus") == "Up" else 0),
+                  ("fritz_wan_connected", 1 if values.get("ConnectionStatus") == "Connected" else 0),
+                  ("fritz_wan_uptime_seconds", num(values.get("Uptime"))),
+                  ("fritz_wan_receive_bytes_total", num(values.get("X_AVM_DE_TotalBytesReceived64"))),
+                  ("fritz_wan_transmit_bytes_total", num(values.get("X_AVM_DE_TotalBytesSent64"))),
+                  ("fritz_wan_receive_rate_bytes", num(values.get("ByteReceiveRate"))),
+                  ("fritz_wan_transmit_rate_bytes", num(values.get("ByteSendRate"))),
+                  ("fritz_wan_max_downstream_bits", num(values.get("Layer1DownstreamMaxBitRate"))),
+                  ("fritz_wan_max_upstream_bits", num(values.get("Layer1UpstreamMaxBitRate"))),
+              ]
+          return "".join(name + " " + repr(v) + "\n" for name, v in rows if v is not None)
+
+
+      class Handler(BaseHTTPRequestHandler):
+          def do_GET(self):
+              body = collect().encode() if self.path.startswith("/metrics") else b"fritz exporter\n"
+              self.send_response(200)
+              self.send_header("Content-Type", "text/plain; version=0.0.4")
+              self.end_headers()
+              self.wfile.write(body)
+
+          def log_message(self, *args):
+              pass
+
+
+      ThreadingHTTPServer(("0.0.0.0", 9111), Handler).serve_forever()
 
   blackbox_yml:
     content: |

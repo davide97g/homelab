@@ -111,7 +111,7 @@
   }
   var STATE = {
     up: ["ok", "Funziona"], degraded: ["warn", "A singhiozzo"],
-    down: ["down", "Non risponde"], unknown: ["none", "Non so"]
+    down: ["down", "Non risponde"], off: ["none", "Spento"], unknown: ["none", "Non so"]
   };
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -153,7 +153,10 @@
     } else {
       b.className = "banner ok";
       strong.textContent = "Funziona tutto";
-      span.textContent = services.length + " servizi, tutti raggiungibili da internet adesso.";
+      var off = services.filter(function (s) { return s.status === "off"; }).length;
+      span.textContent = off
+        ? (services.length - off) + " servizi raggiungibili da internet adesso, " + off + " spento di proposito."
+        : services.length + " servizi, tutti raggiungibili da internet adesso.";
     }
     $("updated").textContent = data.generated_at
       ? "Aggiornato alle " + fmtTime.format(new Date(data.generated_at * 1000))
@@ -186,7 +189,8 @@
         var bars = el("div", "bars");
         bars.style.setProperty("--n", days.length || 1);
         days.forEach(function (d) {
-          var i = el("i", dayClass(d.uptime));
+          // A site that is off on purpose some days has no outages to colour.
+          var i = el("i", s.optional && d.uptime != null && d.uptime < 0.9995 ? "" : dayClass(d.uptime));
           i.tabIndex = 0;
           i.dataset.tip = fmtDay.format(new Date(d.date + "T12:00:00")) + "\n" +
             (d.uptime == null ? "Nessun dato" : pct(d.uptime) + " del tempo raggiungibile");
