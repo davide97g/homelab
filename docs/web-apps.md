@@ -134,3 +134,13 @@ view bundled with made-up sample data. Built like touchgrass: plain compose in `
 `orchina`, container `orchina-web`, `nginx:1.30.8-alpine`, read-only, default `bridge`) bound to
 `127.0.0.1:8806`, tunnel straight to it, not behind Access. A release is that repo's
 `deploy/deploy.sh` (build on the Mac, rsync, nginx reload). No CI.
+`thebook.davideghiotto.it` is The Book, the writing site of the Etra lore (repo
+`~/personal/projects/videogames/etra`, local only, folder `the-book/`), added 2026-12-15. Plain compose in
+`~/etra-the-book` (project `etra-the-book`): one hardened container (Bun server, no deps, plus headless Claude
+Code with `CLAUDE_CODE_OAUTH_TOKEN`, no tools: it answers with JSON operations the server applies) built on
+the box, bound to `127.0.0.1:8810`, default `bridge`, tunnel straight to it. **Behind Access** (app `thebook`,
+the reusable `email-access` policy, 720h sessions), then its own password (`THEBOOK_PASSWORD`, signed cookie,
+8 attempts a minute). The iPhone app (`ios/` in that repo) is a WKWebView that keeps the Access login in-app. Chapters are JSON files in `~/etra-the-book/dati`
+(bind mount; deleted ones go to `dati/cestino`, agent undo logs in `dati/agente`), secrets in
+`~/etra-the-book/.env` (mode 600). A release is that repo's `the-book/deploy/deploy.sh` (rsync, build on the
+box, `up --wait`, health check). No CI.

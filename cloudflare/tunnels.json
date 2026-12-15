@@ -293,6 +293,10 @@
         "originRequest": {}
       },
       {
+        "service": "http://localhost:8810",
+        "hostname": "thebook.davideghiotto.it"
+      },
+      {
         "service": "http_status:404"
       }
     ],
