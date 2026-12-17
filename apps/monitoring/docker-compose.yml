@@ -228,7 +228,7 @@ services:
     # dashboard.
 
   alloy:
-    image: grafana/alloy:v1.22.1
+    image: grafana/alloy:v1.23.0
     container_name: homelab-alloy
     labels:
       homelab.configs-hash: "0e4722591d96"

@@ -119,7 +119,7 @@ services:
       - --smartctl.powermode-check=standby
 
   alloy:
-    image: grafana/alloy:v1.22.1
+    image: grafana/alloy:v1.23.0
     container_name: nas-alloy
     restart: unless-stopped
     # Behind a profile, so `docker compose up -d` brings up only the
