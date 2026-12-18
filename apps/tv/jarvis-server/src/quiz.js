@@ -46,6 +46,7 @@ export const PLAYERS = [
   { id: 'chiara', name: 'Chiara', title: 'THE CANDLEWITCH' },
   { id: 'matteo', name: 'Matteo', title: 'THE GREENBEARD' },
   { id: 'martina', name: 'Martina', title: 'THE STARCATCHER' },
+  { id: 'ilaria', name: 'Ilaria', title: 'THE PINEWARDEN' },
 ];
 const byId = new Map(PLAYERS.map((p) => [p.id, p]));
 
