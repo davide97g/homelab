@@ -1,0 +1,126 @@
+{
+  "title": "Harry Potter e i Doni della Morte - Parte 1",
+  "questions": [
+    {
+      "at": 576,
+      "type": "choice",
+      "question": "Voldemort si fa consegnare la bacchetta di Lucius. Perché non può usare la sua per uccidere Harry?",
+      "options": [
+        "Gliel'ha spezzata Silente",
+        "La sua bacchetta e quella di Harry sono gemelle",
+        "Il Ministero gliel'ha sequestrata",
+        "Ha paura che la sua bacchetta si ribelli"
+      ],
+      "answer": 1,
+      "explain": "«Hanno la stessa anima»: possono ferirsi, mai uccidersi. Gli serve la bacchetta di qualcun altro."
+    },
+    {
+      "at": 1325,
+      "type": "text",
+      "question": "A Privet Drive sei amici diventano copie identiche di Harry. Come si chiama la pozione che hanno bevuto?",
+      "accept": ["polisucco", "pozione polisucco", "la pozione polisucco", "la polisucco", "polyjuice"],
+      "explain": "La Pozione Polisucco. Secondo Malocchio «sa di piscio di folletto»."
+    },
+    {
+      "at": 1830,
+      "type": "choice",
+      "question": "Nel testamento di Silente, cosa riceve Hermione?",
+      "options": [
+        "Il Deluminatore",
+        "Il primo Boccino d'Oro",
+        "Le Fiabe di Beda il Bardo",
+        "La spada di Grifondoro"
+      ],
+      "answer": 2,
+      "explain": "Un libro di fiabe per bambini, «una lettura piacevole e istruttiva». A Ron il Deluminatore, a Harry il Boccino."
+    },
+    {
+      "at": 2335,
+      "type": "truefalse",
+      "question": "Vero o falso: Hermione aveva preparato la borsetta con tutto il necessario già da giorni.",
+      "answer": true,
+      "explain": "Vero: «per ogni eventualità». Dentro, grazie a un Incantesimo Estensivo, ci stanno vestiti e una libreria intera."
+    },
+    {
+      "at": 2905,
+      "type": "choice",
+      "question": "Il medaglione falso era firmato R.A.B. Chi c'era dietro quelle iniziali?",
+      "options": ["Remus Lupin", "Rita Skeeter", "Regulus Black, il fratello di Sirius", "Rufus Scrimgeour"],
+      "answer": 2,
+      "explain": "Regulus Arcturus Black. La sua camera era a Grimmauld Place, e Kreacher era il suo elfo."
+    },
+    {
+      "at": 3870,
+      "type": "text",
+      "question": "Al Ministero il trio ha strappato il medaglione dal collo di una strega. Chi?",
+      "accept": ["umbridge", "dolores umbridge", "la umbridge", "dolores", "umbrige"],
+      "explain": "Dolores Umbridge. Glielo aveva «regalato» Mundungus per non finire in cella."
+    },
+    {
+      "at": 4590,
+      "type": "choice",
+      "question": "Secondo Hermione, perché la spada di Grifondoro può distruggere gli Horcrux?",
+      "options": [
+        "Perché solo un vero Grifondoro può impugnarla",
+        "Perché Silente l'ha incantata prima di morire",
+        "Perché ha assorbito il veleno del Basilisco",
+        "Perché è stata forgiata col fuoco di drago"
+      ],
+      "answer": 2,
+      "explain": "Forgiata dai folletti, assorbe solo ciò che la rende più forte: dalla Camera dei Segreti, il veleno del Basilisco."
+    },
+    {
+      "at": 5352,
+      "type": "text",
+      "question": "A Godric's Hollow la vecchia Bathilda non era più lei. Cosa è uscito dal suo corpo?",
+      "accept": ["nagini", "serpente", "un serpente", "il serpente", "naghini", "un serpente gigante"],
+      "explain": "Nagini, il serpente di Voldemort. Bathilda era morta da tempo."
+    },
+    {
+      "at": 6215,
+      "type": "choice",
+      "question": "Ron è tornato dopo settimane. Cosa lo ha guidato fino a Harry e Hermione?",
+      "options": [
+        "La cerva d'argento",
+        "Un gufo mandato da Fred e George",
+        "Il Deluminatore, con la voce di Hermione",
+        "La radio dei ribelli"
+      ],
+      "answer": 2,
+      "explain": "Ha sentito Hermione dire il suo nome, ha acceso il Deluminatore e una sfera di luce gli è entrata nel petto."
+    },
+    {
+      "at": 6640,
+      "type": "choice",
+      "question": "Nella Storia dei Tre Fratelli, cosa chiede alla Morte il secondo fratello?",
+      "options": [
+        "Una bacchetta più potente di qualsiasi altra",
+        "Una pietra per richiamare i propri cari dall'aldilà",
+        "Un mantello per sfuggire alla Morte",
+        "Di vivere per sempre"
+      ],
+      "answer": 1,
+      "explain": "La Pietra della Resurrezione. Il maggiore vuole la Bacchetta di Sambuco, il più giovane il Mantello."
+    },
+    {
+      "at": 6990,
+      "type": "choice",
+      "question": "Harry arriva dai Malfoy con la faccia gonfia, quasi irriconoscibile. Perché?",
+      "options": [
+        "L'hanno picchiato i Ghermidori",
+        "L'ha colpito Hermione con un incantesimo, apposta",
+        "L'ha morso Greyback",
+        "Effetto della Pozione Polisucco andata a male"
+      ],
+      "answer": 1,
+      "explain": "Una Fattura Pungente di Hermione, lanciata nel bosco per renderlo irriconoscibile."
+    },
+    {
+      "at": 7780,
+      "type": "text",
+      "question": "Titoli di coda. Cosa prende Voldemort dalla tomba di Silente?",
+      "accept": ["bacchetta di sambuco", "la bacchetta di sambuco", "la bacchetta", "bacchetta", "bacchetta di silente", "la bacchetta di silente", "sambuco", "elder wand"],
+      "explain": "La Bacchetta di Sambuco, il più potente dei Doni della Morte. Grindelwald gli aveva detto dove cercarla."
+    }
+  ]
+}
