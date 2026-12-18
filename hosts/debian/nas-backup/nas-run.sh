@@ -24,7 +24,11 @@ chmod 755 "$here/relay.sh"
 
 exec 3<&0 4>&1 1>&2
 # One progress line a minute: restic would otherwise print several a second into the box's log.
-docker run --rm -i --hostname nas --env-file "$pwfile" -e RESTIC_PROGRESS_FPS=0.0167 \
+# --log-driver none: this container's stdout IS the repository wire, and Docker logs
+# whatever passes through it. With the default driver every night wrote GBs of
+# encrypted pack data to the NAS's json log, and Alloy shipped it all to Loki
+# (~60 of Loki's 80 GB by 2026-12-18). Attached stdio still works without a driver.
+docker run --rm -i --log-driver none --hostname nas --env-file "$pwfile" -e RESTIC_PROGRESS_FPS=0.0167 \
   -v "$here:/k:ro" \
   -v "$here/cache:/root/.cache/restic" \
   -v /volume1/docker/immich-app/library:/data/immich:ro \

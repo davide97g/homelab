@@ -48,7 +48,8 @@ local_restic() {
 # The password goes to a 600 file in the NAS's tmpfs /tmp for the length of the run.
 printf 'RESTIC_PASSWORD=%s\n' "$RESTIC_PASSWORD" | ssh -o BatchMode=yes nas 'umask 077; cat > /tmp/nas-backup.env'
 
-coproc RCLONE { docker run --rm -i --user "$(id -u):$(id -g)" -v "$REPO:/data" "$RCLONE_IMAGE" \
+# --log-driver none: rclone's stdout is the restic wire (see nas-run.sh); keep it out of Docker's log and Loki.
+coproc RCLONE { docker run --rm -i --log-driver none --user "$(id -u):$(id -g)" -v "$REPO:/data" "$RCLONE_IMAGE" \
   serve restic --stdio --append-only /data/repo 2>>"$STATE/rclone.log"; }
 ssh -T -o BatchMode=yes -o ServerAliveInterval=20 -o ServerAliveCountMax=6 nas \
   'bash /volume1/docker/nas-backup/run.sh' <&"${RCLONE[0]}" >&"${RCLONE[1]}" 2>"$STATE/last-run.log"
