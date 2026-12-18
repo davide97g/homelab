@@ -74,7 +74,19 @@ loki.source.journal "host" {
   max_age       = "12h"
   relabel_rules = loki.relabel.journal.rules
   labels        = { host = "nas" }
-  forward_to    = [loki.write.tunnel.receiver]
+  forward_to    = [loki.process.journal.receiver]
+}
+
+// UGOS's indexer (index_serv) warns that it cannot read the share type of
+// /volume2/docker on every file event: ~90k lines and ~70 MB a day, nearly all of
+// the NAS journal (2026-12-18). It says nothing we act on, so it is dropped here.
+loki.process "journal" {
+  forward_to = [loki.write.tunnel.receiver]
+
+  stage.drop {
+    expression          = "sharefolder\\.IsShareFolder\\(.*strconv\\.ParseUint"
+    drop_counter_reason = "ugos_index_noise"
+  }
 }
 
 loki.write "tunnel" {

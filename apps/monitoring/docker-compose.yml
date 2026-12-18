@@ -21,7 +21,7 @@ services:
     image: prom/prometheus:v3.17.0
     container_name: homelab-prometheus
     labels:
-      homelab.configs-hash: "a35b7fa6275d"
+      homelab.configs-hash: "d9db47ea5ceb"
     restart: unless-stopped
     command:
       - --config.file=/etc/prometheus/prometheus.yml
@@ -429,10 +429,11 @@ configs:
               labels: {service: "Accounts", group: "Media"}
             - targets: ["https://aftergrowth.davideghiotto.it/"]
               labels: {service: "Aftergrowth", group: "Giochi"}
-            # optional: switched off on purpose now and then. Down reads as
-            # "off" on the hub and the status page, never as a fault.
-            - targets: ["https://ciamioncino.davideghiotto.it/"]
-              labels: {service: "Ciamioncino", group: "Giochi", optional: "yes"}
+            # Ciamioncino is off since 2026-12-09 and its probe only filled the
+            # blackbox and cloudflared logs with 502s (~2k lines a day). When it
+            # is back on, add it again as optional (shown as "off", not "down"):
+            #   - targets: ["https://ciamioncino.davideghiotto.it/"]
+            #     labels: {service: "Ciamioncino", group: "Giochi", optional: "yes"}
             - targets: ["https://zootycoon.davideghiotto.it/"]
               labels: {service: "Zoolandia", group: "Giochi"}
             - targets: ["https://isoworld.davideghiotto.it/"]
