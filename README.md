@@ -36,6 +36,7 @@ On the box, `~` is laid out as:
 | Hub, the homelab's front door | `apps/hub` | mini PC, Dokploy | `monitoring.davideghiotto.it` | push to `main` |
 | Monitoring: Prometheus, Grafana, Loki | `apps/monitoring` | mini PC, Dokploy; agents on the NAS | none, Grafana at `http://debian:3001` | push to `main`; NAS agents too, via [nas-deploy](hosts/debian/nas-deploy/) |
 | JARVIS on the TV | `apps/tv` | Philips TV and mini PC | via Access | server: push to `main`. APK: `scripts/deploy-tv.sh` |
+| Home Assistant, the voice hub (Parakeet, Piper, JARVIS agent; Echo Dot satellite) | `apps/home-assistant` | mini PC, Dokploy | none, `http://debian.local:8123` | push to `main` |
 | Status page: public uptime, 90 days | `apps/status` | Cloudflare Worker; probes and publisher on the mini PC | `status.davideghiotto.it` | `apps/status/worker/deploy.sh` |
 | Landing page: the homelab explained simply | `apps/site` | mini PC, `~/homelab-site` | `homelab.davideghiotto.it` | `apps/site/deploy/deploy.sh` |
 | Dirette YouTube: Ciamioncino Ring Road | `apps/youtube-live` | mini PC, Dokploy | none | [local image and OBS recording](apps/youtube-live/) |
@@ -66,6 +67,7 @@ history; rolling back is reverting the commit.
 | local-ai | `local-ai-uurnqn` | `apps/local-ai/compose.yaml` | `local-ai.yml` |
 | adguard | `adguard-pmtl66` | `apps/adguard/compose.yaml` | `adguard.yml` |
 | jarvis-server | `jarvis-server-b7bwor` | `apps/tv/jarvis-server/docker-compose.yml` | `jarvis-server.yml` |
+| home-assistant | `home-assistant-5ez3bx` | `apps/home-assistant/compose.yaml` | `home-assistant.yml` |
 | mediarr | `mediarr-uvnh8c` | `stacks/mediarr/compose.yml` | `mediarr.yml` |
 | swarm | `swarm-xxmn65` | `stacks/swarm/compose.yml` | `swarm.yml` |
 

@@ -146,9 +146,10 @@ const HANDLERS = {
  * what it finally says. Two rounds is enough for "search, then confirm"; more than
  * that and it is looping rather than working.
  */
-async function answer(question, context) {
+async function answer(question, context, history = []) {
   const messages = [
     { role: 'system', content: systemPrompt(context) },
+    ...history,
     { role: 'user', content: question },
   ];
 
@@ -181,6 +182,16 @@ async function answer(question, context) {
   return 'Ho fatto un po\' di confusione, riprova.';
 }
 
+/** The homelab and the TV right now, as the plain text the model reads. */
+async function currentContext() {
+  let context = describe(await snapshot());
+  const playing = await jf.nowPlaying().catch(() => null);
+  if (playing) {
+    context += ` Sulla TV è ${playing.paused ? 'in pausa' : 'in riproduzione'}: ${playing.name}.`;
+  }
+  return context;
+}
+
 // ── the phone asks, the TV answers ─────────────────────────────────────────────
 const upload = multer({ limits: { fileSize: 25 * 1024 * 1024 } });
 
@@ -194,14 +205,7 @@ app.post('/api/ask', upload.single('audio'), async (req, res) => {
 
     broadcast({ type: 'transcript', text: question });
 
-    const snap = await snapshot();
-    let context = describe(snap);
-    const playing = await jf.nowPlaying().catch(() => null);
-    if (playing) {
-      context += ` Sulla TV è ${playing.paused ? 'in pausa' : 'in riproduzione'}: ${playing.name}.`;
-    }
-
-    const reply = await answer(question, context);
+    const reply = await answer(question, await currentContext());
 
     broadcast({ type: 'say', text: reply, lang: 'it-IT' });
     res.json({ question, answer: reply });
@@ -210,6 +214,32 @@ app.post('/api/ask', upload.single('audio'), async (req, res) => {
     // Say the failure out loud too: a silent TV is indistinguishable from a TV that
     // did not hear you, and the phone may already be back in a pocket.
     broadcast({ type: 'say', text: 'Scusa, qualcosa non ha funzionato.', lang: 'it-IT' });
+    res.status(500).json({ error: String(err.message || err) });
+  }
+});
+
+// ── Home Assistant's voice pipeline ────────────────────────────────────────────
+// The Echo Dot (and the HA app) speak through Home Assistant: it does the speech to
+// text and back, and asks here for the words in between. The custom integration in
+// apps/home-assistant/custom_components/jarvis posts the turn plus the few before it,
+// so "e il secondo?" still means something. Nothing goes to the TV: the reply is
+// spoken by whichever device was asked.
+
+const asTurn = (m) =>
+  m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim()
+    ? { role: m.role, content: m.content.slice(0, 2000) }
+    : null;
+
+app.post('/api/converse', async (req, res) => {
+  try {
+    const text = String(req.body?.text || '').trim();
+    if (!text) return res.status(400).json({ error: 'empty text' });
+    const history = (Array.isArray(req.body.history) ? req.body.history : [])
+      .map(asTurn).filter(Boolean).slice(-8);
+    console.log('converse:', text);
+    res.json({ answer: await answer(text, await currentContext(), history) });
+  } catch (err) {
+    console.error('converse failed:', err);
     res.status(500).json({ error: String(err.message || err) });
   }
 });

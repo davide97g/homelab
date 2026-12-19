@@ -1,0 +1,59 @@
+# Home Assistant as the voice hub: the Echo Dot (once it runs echo-dot-assist) and the
+# HA app hear "Jarvis", Parakeet turns speech into text, jarvis-server answers, Piper
+# speaks the answer. Everything runs on this box; only jarvis' model call leaves it.
+services:
+  homeassistant:
+    image: homeassistant/home-assistant:2026.12.2
+    container_name: homeassistant
+    restart: unless-stopped
+    # Host networking: voice satellites are found by mDNS and fetch the spoken reply
+    # back from :8123, both on the LAN. UFW therefore applies to 8123 (see README).
+    network_mode: host
+    environment:
+      TZ: Europe/Rome
+    volumes:
+      - ha-config:/config
+      # the conversation agent that hands each turn to jarvis-server (:8787, host network too)
+      - ./custom_components/jarvis:/config/custom_components/jarvis:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8123/manifest.json"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+
+  # Speech to text. Parakeet TDT 0.6B v3 (multilingual) over onnx-asr, not Whisper:
+  # measured 2026-12-19 on this box with a 5.4 s Italian sentence, it took 0.28 s and
+  # got it right; Whisper medium-int8 took 3.0 s, turbo-int8 3.5 s, small-int8 was wrong.
+  stt:
+    image: rhasspy/wyoming-whisper:3.13.0
+    container_name: wyoming-stt
+    restart: unless-stopped
+    command: >-
+      --stt-library onnx-asr --model nemo-parakeet-tdt-0.6b-v3 --onnx-quantization int8
+      --language it --uri tcp://0.0.0.0:10300 --data-dir /data
+    ports:
+      - 127.0.0.1:10300:10300
+    volumes:
+      - stt-data:/data
+
+  # Text to speech, Italian.
+  tts:
+    image: rhasspy/wyoming-piper:2.5.7
+    container_name: wyoming-tts
+    restart: unless-stopped
+    command: --voice it_IT-paola-medium --uri tcp://0.0.0.0:10200 --data-dir /data
+    ports:
+      - 127.0.0.1:10200:10200
+    volumes:
+      - tts-data:/data
+
+# Pinned by name: Dokploy runs this under a suffixed project name, which would otherwise
+# give every volume a new prefix, and HA an empty config, on a recreate.
+volumes:
+  ha-config:
+    name: home-assistant_config
+  stt-data:
+    name: home-assistant_stt
+  tts-data:
+    name: home-assistant_tts

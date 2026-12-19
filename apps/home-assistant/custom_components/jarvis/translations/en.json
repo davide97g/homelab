@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "JARVIS",
+        "description": "Where jarvis-server answers. On the mini PC both run on the host network.",
+        "data": { "url": "URL" }
+      }
+    },
+    "error": { "cannot_connect": "jarvis-server does not answer at that URL." },
+    "abort": { "already_configured": "JARVIS is already set up." }
+  }
+}
