@@ -297,6 +297,10 @@
         "hostname": "thebook.davideghiotto.it"
       },
       {
+        "service": "http://localhost:8811",
+        "hostname": "subs.davideghiotto.it"
+      },
+      {
         "service": "http_status:404"
       }
     ],
