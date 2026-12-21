@@ -301,6 +301,10 @@
         "hostname": "subs.davideghiotto.it"
       },
       {
+        "service": "http://localhost:8812",
+        "hostname": "palazzo.davideghiotto.it"
+      },
+      {
         "service": "http_status:404"
       }
     ],

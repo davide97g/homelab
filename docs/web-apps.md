@@ -144,3 +144,9 @@ the reusable `email-access` policy, 720h sessions), then its own password (`THEB
 (bind mount; deleted ones go to `dati/cestino`, agent undo logs in `dati/agente`), secrets in
 `~/etra-the-book/.env` (mode 600). A release is that repo's `the-book/deploy/deploy.sh` (rsync, build on the
 box, `up --wait`, health check). No CI.
+`palazzo.davideghiotto.it` is the floating courtyard, one scene of the `sabbie-arcane` style lab on its own, added
+2026-12-21: Dokploy compose app `palazzo-jcscl0` in project `palazzo`, source type `raw` (the compose text lives in
+that repo's `tools/palazzo/compose.yml`, no GitHub). One `nginx:1.30.8-alpine` (read-only, default `bridge`) on
+`127.0.0.1:8812` serving the bind mount `~/palazzo/site`, tunnel straight to it, no Traefik domain, not behind
+Access. No data. A release is that repo's `tools/palazzo/deploy.sh` (build on the Mac, rsync, `compose.deploy`;
+id `DOKPLOY_COMPOSE_ID_PALAZZO` in `.env`). No CI.
