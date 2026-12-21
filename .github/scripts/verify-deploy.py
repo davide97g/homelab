@@ -33,16 +33,36 @@ ATTEMPTS = 30  # x 10 s: healthchecks with a 60 s start_period fit comfortably
 INTERVAL = 10
 
 
-def pinned_images(path: str) -> list[str]:
+def pinned_images(path: str) -> tuple[list[str], set[str]]:
     """Literal `image:` values; `${VAR:-x}` ones are locally built and carry no
     version to confirm. A digest is dropped because Docker reports a container's
-    image by the reference without it."""
-    images = []
+    image by the reference without it.
+
+    Also returns the images of one-shot services (`restart: "no"`), such as
+    swarm-build: they do their job and exit, so exit code 0 counts as done."""
+    images, oneshot = [], set()
+    image = restart_no = None
+
+    def close():
+        if image and restart_no:
+            oneshot.add(image)
+
     for line in open(path, encoding="utf-8"):
+        if re.match(r"  [\w.-]+:\s*(#.*)?$", line):  # a new service block
+            close()
+            image = restart_no = None
         m = re.match(r"\s*image:\s*[\"']?([^\"'\s#]+)", line)
         if m and "${" not in m.group(1):
-            images.append(m.group(1).split("@", 1)[0])
-    return sorted(set(images))
+            image = m.group(1).split("@", 1)[0]
+            images.append(image)
+        if re.match(r"\s*restart:\s*[\"']?no[\"']?\s*(#.*)?$", line):
+            restart_no = True
+    close()
+    return sorted(set(images)), oneshot
+
+
+def done(c: dict) -> bool:
+    return c["status"].startswith("Exited (0)")
 
 
 def fetch(url: str, headers: dict[str, str]) -> dict:
@@ -60,13 +80,15 @@ def fetch(url: str, headers: dict[str, str]) -> dict:
         raise RuntimeError("not JSON -- is the Access service token allowed on the monitoring app?")
 
 
-def judge(data: dict, images: list[str], required: list[str]) -> tuple[str, list[str]]:
+def judge(data: dict, images: list[str], oneshot: set[str], required: list[str]) -> tuple[str, list[str]]:
     """('ok' | 'wait' | 'fail', reasons)."""
     waiting, failing = [], []
 
     for image in images:
         ours = [c for c in data["containers"] if c["image"] == image]
         running = [c for c in ours if c["state"] == "running"]
+        if not running and image in oneshot and any(done(c) for c in ours):
+            continue
         if not running:
             state = ", ".join(f"{c['name']} {c['status']}" for c in ours) or "no container"
             waiting.append(f"{image}: not running ({state})")
@@ -90,13 +112,16 @@ def judge(data: dict, images: list[str], required: list[str]) -> tuple[str, list
     return ("fail" if failing else "ok"), failing
 
 
-def summary(data: dict, images: list[str], required: list[str], verdict: str) -> str:
+def summary(data: dict, images: list[str], oneshot: set[str], required: list[str], verdict: str) -> str:
     rows = ["| check | level | detail |", "|---|---|---|"]
     for c in data["checks"]:
         if c["id"] in required or c["id"] == "containers":
             rows.append(f"| {c['label']} | {c['level']} | {c['detail']} |")
     running = {c["image"] for c in data["containers"] if c["state"] == "running"}
-    img = "\n".join(f"- {'ok' if i in running else 'MISSING'} `{i}`" for i in images)
+    finished = {c["image"] for c in data["containers"] if c["image"] in oneshot and done(c)}
+    img = "\n".join(
+        f"- {'ok' if i in running else 'done (one-shot)' if i in finished else 'MISSING'} `{i}`" for i in images
+    )
     return f"### Deploy verification: {verdict}\n\n{img}\n\n" + "\n".join(rows) + "\n"
 
 
@@ -117,7 +142,7 @@ def main() -> int:
         "cf-access-client-secret": cf_secret,
         "accept": "application/json",
     }
-    images = pinned_images(compose)
+    images, oneshot = pinned_images(compose)
     print(f"expecting {len(images)} pinned images from {compose}; checks: {', '.join(required) or 'containers only'}")
 
     data, verdict, reasons = None, "wait", ["no answer from the hub yet"]
@@ -125,7 +150,7 @@ def main() -> int:
     for attempt in range(1, ATTEMPTS + 1):
         try:
             data = fetch(url, headers)
-            verdict, reasons = judge(data, images, required)
+            verdict, reasons = judge(data, images, oneshot, required)
             refused = 0
         except urllib.error.HTTPError as err:
             # 401 is the hub refusing HUB_CHECKS_TOKEN; 403 is Cloudflare Access
@@ -155,7 +180,7 @@ def main() -> int:
 
     if data is not None and os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
-            f.write(summary(data, images, required, verdict))
+            f.write(summary(data, images, oneshot, required, verdict))
 
     if verdict == "ok":
         print("deploy verified")
