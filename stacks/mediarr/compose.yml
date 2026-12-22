@@ -45,6 +45,7 @@ services:
     # every Jellyfin sync died with `no such column`.
     image: ghcr.io/seerr-team/seerr:v3.5.2
     container_name: jellyseerr
+    mem_limit: 1g
     environment:
       TZ: ${TZ:-Europe/Rome}
       LOG_LEVEL: info
