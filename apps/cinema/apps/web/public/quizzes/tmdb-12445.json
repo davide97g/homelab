@@ -1,0 +1,116 @@
+{
+  "title": "Harry Potter e i Doni della Morte - Parte 2",
+  "questions": [
+    {
+      "at": 594,
+      "type": "choice",
+      "question": "Harry ha mostrato a Ollivander una bacchetta di biancospino, che ora è fedele a lui. A chi l'ha presa?",
+      "options": ["Bellatrix Lestrange", "Draco Malfoy", "Peter Minus", "Lucius Malfoy"],
+      "answer": 1,
+      "explain": "Draco Malfoy. Disarmandolo, Harry ne ha conquistato la lealtà: tenetelo a mente."
+    },
+    {
+      "at": 1290,
+      "type": "text",
+      "question": "In fuga dalla Gringott su un drago. Quale oggetto, un Horcrux, hanno preso dalla camera blindata di Bellatrix?",
+      "accept": ["coppa", "la coppa", "una coppa", "coppa di tosca tassorosso", "la coppa di tosca tassorosso", "coppa di tassorosso", "la coppa di tassorosso", "coppa tassorosso", "calice", "un calice", "il calice"],
+      "explain": "La coppa di Tosca Tassorosso. Unci Unci in cambio si è preso la spada, e li ha piantati lì."
+    },
+    {
+      "at": 1784.6,
+      "type": "choice",
+      "question": "Chi è la ragazza del quadro, a casa di Aberforth?",
+      "options": [
+        "La madre di Silente",
+        "Priscilla Corvonero",
+        "Ariana, la sorella di Silente",
+        "Una vecchia fiamma di Aberforth"
+      ],
+      "answer": 2,
+      "explain": "Ariana, morta molto giovane. «Lui le ha dato tutto, tranne il tempo.»"
+    },
+    {
+      "at": 2333,
+      "type": "choice",
+      "question": "Quanto tempo ha dato Voldemort a Hogwarts per consegnare Harry?",
+      "options": ["Dieci minuti", "Un'ora", "Fino a mezzanotte", "Fino all'alba"],
+      "answer": 1,
+      "explain": "«Avete un'ora.» La McGranitt la userà tutta per difendere il castello."
+    },
+    {
+      "at": 2812,
+      "type": "text",
+      "question": "«Se devi chiedere, non lo saprai mai. Se lo sai, devi solo chiedere.» In quale stanza di Hogwarts è nascosto il diadema?",
+      "accept": ["stanza delle necessità", "la stanza delle necessità", "nella stanza delle necessità", "necessità", "delle necessità", "stanza delle cose nascoste"],
+      "explain": "La Stanza delle Necessità, «il posto in cui tutto è nascosto». Appare solo a chi ne ha bisogno."
+    },
+    {
+      "at": 3236.5,
+      "type": "truefalse",
+      "question": "Nella Camera dei Segreti. Vero o falso: a distruggere la coppa con la zanna del Basilisco è stato Ron.",
+      "answer": false,
+      "explain": "Falso: «Fallo tu». È stata Hermione. Ron ha aperto la porta in Serpentese, copiando Harry che parla nel sonno."
+    },
+    {
+      "at": 3771,
+      "type": "choice",
+      "question": "Nella Stanza delle Necessità Draco rivoleva la sua bacchetta. Di chi era quella che stava usando?",
+      "options": ["Di Tiger", "Di suo padre", "Di zia Bellatrix", "Di sua madre"],
+      "answer": 3,
+      "explain": "Di Narcissa: «È potente, ma non è la stessa cosa. Non riesce a capirmi»."
+    },
+    {
+      "at": 4189,
+      "type": "choice",
+      "question": "Perché Voldemort ha ucciso Piton?",
+      "options": [
+        "Ha scoperto che era una spia di Silente",
+        "Credeva di diventare così il vero padrone della Bacchetta di Sambuco",
+        "Per punirlo di aver perso Hogwarts",
+        "Perché aveva aiutato Harry a scappare"
+      ],
+      "answer": 1,
+      "explain": "La bacchetta gli resisteva. Piton aveva ucciso Silente, quindi secondo Voldemort obbediva a lui."
+    },
+    {
+      "at": 4820,
+      "type": "text",
+      "question": "«Dopo tutto questo tempo?» «Sempre.» Che animale è il Patronus di Piton, uguale a quello di Lily?",
+      "accept": ["cerva", "una cerva", "la cerva", "cerva d'argento", "cerbiatta", "una cerbiatta", "cervo", "un cervo"],
+      "explain": "Una cerva. La stessa che nel film precedente ha guidato Harry fino alla spada."
+    },
+    {
+      "at": 5640,
+      "type": "choice",
+      "question": "Nella foresta Narcissa Malfoy ha mentito a Voldemort: «È morto». Cosa le ha fatto capire Harry?",
+      "options": [
+        "Che la Bacchetta di Sambuco era sua",
+        "Che Bellatrix l'avrebbe tradita",
+        "Che suo figlio Draco era vivo",
+        "Che Lucius era già scappato"
+      ],
+      "answer": 2,
+      "explain": "Gliel'ha chiesto sottovoce, chinata su di lui. Le importava solo di Draco."
+    },
+    {
+      "at": 6428,
+      "type": "choice",
+      "question": "Chi ha distrutto l'ultimo Horcrux, il serpente Nagini?",
+      "options": [
+        "Neville, con la spada di Grifondoro",
+        "Ron, con una zanna di Basilisco",
+        "Hermione, con un incantesimo",
+        "Harry, con la Bacchetta di Sambuco"
+      ],
+      "answer": 0,
+      "explain": "Neville. La spada è uscita dal Cappello Parlante, per un vero Grifondoro."
+    },
+    {
+      "at": 6806,
+      "type": "text",
+      "question": "Titoli di coda. Il figlio di Harry si chiama Albus. E di secondo nome?",
+      "accept": ["severus", "albus severus", "albus severus potter", "severus potter", "piton", "severus piton"],
+      "explain": "Severus: «Tu porti il nome di due presidi di Hogwarts». Uno era un Serpeverde, l'uomo più coraggioso del mondo."
+    }
+  ]
+}
