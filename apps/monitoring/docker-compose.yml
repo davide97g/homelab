@@ -97,7 +97,7 @@ services:
       - /:/host:ro,rslave
 
   cadvisor:
-    image: ghcr.io/google/cadvisor:v0.61.1
+    image: ghcr.io/google/cadvisor:v0.62.0
     container_name: homelab-cadvisor
     restart: unless-stopped
     privileged: true
@@ -132,7 +132,7 @@ services:
       - monitoring
 
   fritz-exporter:
-    image: python:3.13-alpine
+    image: python:3.15-alpine
     container_name: homelab-fritz-exporter
     labels:
       homelab.configs-hash: "a6f565eea83e"
@@ -290,7 +290,7 @@ services:
     # where it matters -- container logs still arriving in Loki.
 
   grafana:
-    image: grafana/grafana:13.2.8
+    image: grafana/grafana:13.4.1
     container_name: homelab-grafana
     labels:
       homelab.configs-hash: "f095b2262083"
