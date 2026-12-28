@@ -53,11 +53,6 @@ subnetted* — worth fixing (`default-address-pools` in `daemon.json`) before th
 2026-11-22 with a `10.200.0.0/16` pool, so new stacks can have their own networks again.
 The site is a read-only bind mount of `~/touchgrass/site`; a release is that repo's `deploy/deploy.sh`
 (build on the Mac, `rsync --delay-updates`, nginx reload). No CI.
-`mirai.davideghiotto.it` is a website proposal for Mirai Sushi (Montecchio Maggiore), added
-2026-11-10, repo `~/personal/projects/mirai` (local only, not on GitHub yet). Built like touchgrass: plain
-compose in `~/mirai` (project `mirai`, container `mirai-web`, `nginx:1.30.9-alpine`, read-only, default
-`bridge`) bound to `127.0.0.1:8797`, tunnel straight to it, not behind Access, `noindex` until the
-restaurant approves. A release is that repo's `deploy/deploy.sh` (build on the Mac, rsync, nginx reload).
 `isoworld.davideghiotto.it` is the landing page of [isoworld](https://github.com/davide97g/isoworld),
 the pixel-art farming game, added 2026-11-16 (full game on itch.io; the page frames a short guided
 taster, `play.html?taster`). Built like touchgrass: plain compose in `~/isoworld` (project `isoworld`,
@@ -128,12 +123,6 @@ bind-mounted; nothing large is ever built on this box. Its own
 [`DEPLOY.md`](https://github.com/davide97g/atlante/blob/main/DEPLOY.md) is the runbook. Not behind
 Access: a native iOS client cannot pass an Access challenge, so Clerk bearer tokens are the gate
 and every route except `/health` requires one. No CI yet — released with one `compose.deploy` call.
-`orchina.davideghiotto.it` is the landing page of [Orchina](https://github.com/davide97g/orchina), the
-Orca plugin with kawaii usage dials, added 2026-12-01. The page embeds a live example: the plugin's own
-view bundled with made-up sample data. Built like touchgrass: plain compose in `~/orchina` (project
-`orchina`, container `orchina-web`, `nginx:1.30.9-alpine`, read-only, default `bridge`) bound to
-`127.0.0.1:8806`, tunnel straight to it, not behind Access. A release is that repo's
-`deploy/deploy.sh` (build on the Mac, rsync, nginx reload). No CI.
 `thebook.davideghiotto.it` is The Book, the writing site of the Etra lore (repo
 `~/personal/projects/videogames/etra`, local only, folder `the-book/`), added 2026-12-15. Plain compose in
 `~/etra-the-book` (project `etra-the-book`): one hardened container (Bun server, no deps, plus headless Claude

@@ -161,14 +161,12 @@ is [`cloudflare/tunnels.json`](cloudflare/tunnels.json); what is up right now is
 | `zootycoon` | Zoolandia, the zoo game | Dokploy compose, nginx `:8801` | no | own CI |
 | `lumii` | LUMII Montecchio's restaurant app | Dokploy compose, Postgres + nightly dump | no | `compose.deploy` |
 | `touchgrass` | Touchgrass, WebGL walk | plain compose `~/touchgrass`, nginx `:8796` | no | `deploy/deploy.sh` |
-| `mirai` | Website proposal for Mirai Sushi, `noindex` | plain compose `~/mirai`, `:8797` | no | `deploy/deploy.sh` |
 | `isoworld` | Isoworld landing and taster, with a save API | plain compose `~/isoworld`, `:8798` | no | `deploy/deploy.sh` |
 | `nimbus` | Website proposal for Nimbus Pub, `noindex`, with a card-request API | plain compose `~/nimbus`, `:8799` | no | `deploy/deploy.sh` |
 | `ciamioncino` | Ciamioncino, Godot web build and multiplayer relay | plain compose `~/ciamioncino`, `:8800` | no | `deploy/deploy.sh` |
 | `videogiochi` | Game remakes landing | plain compose `~/videogiochi`, `:8802` | no | `deploy/deploy.sh` |
 | `homelab` | This homelab, explained simply ([`apps/site`](apps/site/)) | plain compose `~/homelab-site`, `:8803` | no | `apps/site/deploy/deploy.sh` |
 | `chatspace` | [Chatspace](https://github.com/davide97g/chatspace), chat-only workspaces with a generative data model (Claude Agent SDK) | Dokploy compose `:8804`, Postgres + `chatspace-data` volume | no, fixed sign-in code | `compose.deploy` |
-| `orchina` | [Orchina](https://github.com/davide97g/orchina) landing, the Orca usage-dials plugin with a live example | plain compose `~/orchina`, `:8806` | no | `deploy/deploy.sh` |
 | `thebook` | The Book, the Etra lore writing site with a Claude agent, plus an iPhone app | plain compose `~/etra-the-book`, `:8810` | yes, then a password | `the-book/deploy/deploy.sh` |
 
 `compose.deploy` means one Dokploy API call after a push to that repo's `main`, since the app has

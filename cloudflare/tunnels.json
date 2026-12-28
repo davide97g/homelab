@@ -232,11 +232,6 @@
         "originRequest": {}
       },
       {
-        "service": "http://localhost:8797",
-        "hostname": "mirai.davideghiotto.it",
-        "originRequest": {}
-      },
-      {
         "service": "http://localhost:8798",
         "hostname": "isoworld.davideghiotto.it",
         "originRequest": {}
@@ -285,11 +280,6 @@
       {
         "service": "http://localhost:8804",
         "hostname": "chatspace.davideghiotto.it",
-        "originRequest": {}
-      },
-      {
-        "service": "http://localhost:8806",
-        "hostname": "orchina.davideghiotto.it",
         "originRequest": {}
       },
       {

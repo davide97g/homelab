@@ -23,7 +23,7 @@ The `blackbox-public` job in [`apps/monitoring/compose.base.yml`](../monitoring/
 one `targets` entry per service, with `service` (name shown) and `group` (Media, AI, Giochi, App,
 Siti). Add or remove a line there, deploy monitoring, and the page follows within five minutes.
 Only public, user-facing hostnames: no admin panels, nothing behind Access, no client proposals
-(mirai, nimbus, lumii), no wedding. A probe passes on 2xx after redirects.
+(nimbus, lumii), no wedding. A probe passes on 2xx after redirects.
 
 A day's bar is `avg_over_time(probe_success[1d])`: green ≥ 99.95 %, light green ≥ 99 %, orange
 ≥ 95 %, red below, grey for no data (days before 2026-11-23). Prometheus keeps 180 days, so 90 is
