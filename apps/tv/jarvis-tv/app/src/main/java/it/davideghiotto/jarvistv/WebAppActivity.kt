@@ -44,6 +44,9 @@ import kotlin.math.min
  *    already work with a D-pad; MENU again brings it back
  *  - play/pause toggles the video on the page
  *
+ * A page made for a remote says so with `<meta name="tv-input" content="dpad">` (the
+ * mini PC's own /tv/ does) and gets the arrows straight away, no pointer and no MENU.
+ *
  * The pointer fades after a few still seconds so a video plays clean.
  *
  * Cookies and storage persist, so a login survives. Sign-in with Google will not
@@ -69,6 +72,9 @@ class WebAppActivity : AppCompatActivity() {
   }
   window.scrollBy(dx,dy);
 })"""
+
+        private const val WANTS_DPAD_JS =
+            "(function(){var m=document.querySelector('meta[name=tv-input]');return !!m&&m.content==='dpad';})()"
 
         private const val PLAY_PAUSE_JS =
             "(function(){var v=document.querySelector('video');if(v){v.paused?v.play():v.pause();}})()"
@@ -107,6 +113,15 @@ class WebAppActivity : AppCompatActivity() {
             setAcceptThirdPartyCookies(web, true)
         }
         web.webViewClient = object : WebViewClient() {
+            // Asked on every new document, so leaving a D-pad page for an ordinary site
+            // brings the pointer back, and BACK takes it away again.
+            override fun onPageFinished(view: WebView, url: String?) {
+                view.evaluateJavascript(WANTS_DPAD_JS) { answer ->
+                    pointer = answer != "true"
+                    cursor.active = pointer
+                }
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
                 val scheme = req.url.scheme ?: return false
                 if (scheme == "http" || scheme == "https" || scheme == "about" || scheme == "data") return false

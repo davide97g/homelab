@@ -403,6 +403,26 @@ the screen the assistant lives on. The canvas loop runs only while its screen is
   initial focus and swallowed OK on the apps screen. Nothing in the tree is focusable
   now: every key is read by the activity and the picked card is the launcher's own state.
 
+## The house page (`/tv/`)
+
+A home screen the mini PC serves, at `http://192.168.15.126:8787/tv/`
+([`jarvis-server/public/tv/`](jarvis-server/public/tv/), plain HTML, CSS and JS, no build). Five
+channels: Film, Foto, Musica, Giochi, Casa. `▲ ▼` change channel, `◀ ▶` move inside it, OK opens,
+the remote's digits 1 to 5 jump. Films come from `/api/showcase`, the house from `/api/status`.
+The games are the ones that start with OK and play with the arrows, tried one by one.
+
+Two ways in, one page:
+
+- **On the TV**, as the "Casa" web app of the launcher (`WebAppActivity`). The page carries
+  `<meta name="tv-input" content="dpad">`, which gives it the arrows instead of the pointer.
+  An APK older than 2026-12-29 ignores it: press MENU once.
+- **Over HDMI**, Chrome full screen on the mini PC: [`hdmi/`](hdmi/), user service `homelab-tv`,
+  on demand. `hdmi/install.sh` copies it. The box has no CEC device, so the TV's remote does not
+  reach it by itself.
+
+The sites it opens keep their own logins, one per way in, and were made for a mouse: on the TV the
+pointer comes back for them, over HDMI Chrome's spatial navigation moves between links.
+
 ## Known, not yet fixed
 
 - The studio home was built and compiled on 2026-11-13 but **not yet seen on the set**

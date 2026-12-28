@@ -1,0 +1,11 @@
+[Unit]
+Description=The house page on the TV (HDMI)
+Conflicts=ciamioncino-tv.service
+
+[Service]
+ExecStart=%h/homelab-tv/homelab-tv.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

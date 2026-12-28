@@ -1,0 +1,69 @@
+/* 1rem = 10 px on the 1920x1080 surface, whatever the device pixel ratio says. The TV's
+   WebView reports 960 CSS px, Chrome on the HDMI output 1920; both must look the same.
+   Only opacity and transform move: the set is four A53 cores with 2 GB of RAM. */
+@font-face { font-family: Sora; font-weight: 300; src: url(fonts/sora_light.ttf); }
+@font-face { font-family: Sora; font-weight: 400; src: url(fonts/sora_regular.ttf); }
+@font-face { font-family: Sora; font-weight: 500; src: url(fonts/sora_medium.ttf); }
+@font-face { font-family: OSD; src: url(fonts/vt323.ttf); }
+
+:root { --ground: #2a1a2e; --paper: #f4f1ea; --teletext: #ffd84d; }
+* { box-sizing: border-box; margin: 0; }
+html { font-size: calc(100vw / 192); background: #000; }
+body {
+  width: 192rem; height: 108rem; overflow: hidden; position: relative;
+  background: var(--ground); color: var(--paper);
+  font: 400 3.2rem/1.4 Sora, sans-serif; cursor: default; user-select: none;
+}
+
+#backs, .veil { position: absolute; inset: 0; }
+#backs img { position: absolute; right: 0; top: 0; width: 192rem; height: 108rem; object-fit: cover; opacity: 0; transition: opacity .45s; }
+#backs img.on { opacity: 1; }
+/* the channel's own colour closes in from the left and from below, where the words are */
+.veil {
+  background:
+    linear-gradient(90deg, var(--ground) 14%, transparent 78%),
+    linear-gradient(0deg, var(--ground) 16%, transparent 72%);
+}
+
+/* channel number, drawn like an old set's on-screen display */
+.osd {
+  position: absolute; right: 9.6rem; top: 3.4rem; opacity: 0; transition: opacity .5s;
+  font: 400 17rem/1 OSD, monospace; color: var(--teletext); text-shadow: .5rem .5rem 0 #000;
+}
+.osd.on { opacity: 1; transition: none; }
+
+#clock { position: absolute; left: 9.6rem; top: 5.4rem; font-size: 4.2rem; font-weight: 300; font-variant-numeric: tabular-nums; }
+
+#dial { position: absolute; left: 9.6rem; top: 0; bottom: 0; width: 30rem; display: flex; flex-direction: column; justify-content: center; }
+#dial button {
+  all: unset; display: flex; align-items: baseline; height: 8rem; line-height: 8rem;
+  font-size: 4.2rem; font-weight: 300; opacity: .62; transition: opacity .2s;
+}
+#dial button b { width: 5rem; font: 400 4.8rem/1 OSD, monospace; color: var(--teletext); }
+#dial button.on { opacity: 1; font-weight: 500; }
+
+main { position: absolute; left: 45rem; right: 0; bottom: 6rem; }
+.now { width: 118rem; min-height: 32rem; display: flex; flex-direction: column; justify-content: flex-end; margin-bottom: 4rem; }
+h1 { font-size: 9.2rem; font-weight: 300; line-height: 1.06; letter-spacing: -.025em; text-wrap: balance; }
+h1.long { font-size: 6.4rem; }
+#meta { margin-top: 1.8rem; min-height: 4.5rem; opacity: .86; }
+#action { min-height: 4.5rem; font-weight: 500; }
+
+.strip { display: flex; gap: 2.4rem; transition: transform .22s ease-out; will-change: transform; padding: 1rem 0; }
+.card {
+  position: relative; flex: none; width: 37rem; height: 20.8rem; border-radius: 1.2rem; overflow: hidden;
+  background: rgba(255,255,255,.13); display: flex; align-items: flex-end; padding: 2rem 2.2rem;
+  font-size: 3rem; line-height: 1.2; opacity: .74; transition: opacity .18s;
+}
+.card.on { opacity: 1; box-shadow: 0 0 0 .5rem var(--paper); }
+.card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.card span { position: relative; }
+/* a name over a picture needs its own ground */
+.card.named::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(0deg, rgba(0,0,0,.82), transparent); }
+.card.named span { z-index: 1; font-weight: 500; }
+.card i { position: absolute; left: 0; bottom: 0; height: .8rem; background: var(--teletext); }
+.card.down { background: #7d2b22; }
+
+/* leaving: the picture comes forward while the next page loads */
+body.leaving main, body.leaving #dial, body.leaving .veil { opacity: .25; transition: opacity .3s; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

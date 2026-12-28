@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Casa</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- WebAppActivity on the TV reads this: the page takes the arrows itself, no pointer. -->
+<meta name="tv-input" content="dpad">
+<link rel="apple-touch-icon" sizes="256x256" href="icon.png">
+<link rel="stylesheet" href="tv.css">
+</head>
+<body>
+<div id="backs" aria-hidden="true"></div>
+<div class="veil" aria-hidden="true"></div>
+<div class="osd" id="osd" aria-hidden="true"></div>
+<time id="clock"></time>
+<nav id="dial" aria-label="Canali"></nav>
+<main>
+  <header class="now" aria-live="polite">
+    <h1 id="title"></h1>
+    <p id="meta"></p>
+    <p id="action"></p>
+  </header>
+  <div class="strip" id="strip" role="listbox"></div>
+</main>
+<script src="tv.js"></script>
+</body>
+</html>
