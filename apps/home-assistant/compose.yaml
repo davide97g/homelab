@@ -3,7 +3,7 @@
 # speaks the answer. Everything runs on this box; only jarvis' model call leaves it.
 services:
   homeassistant:
-    image: homeassistant/home-assistant:2026.12.2
+    image: homeassistant/home-assistant:2026.12.4
     container_name: homeassistant
     restart: unless-stopped
     # Host networking: voice satellites are found by mDNS and fetch the spoken reply
