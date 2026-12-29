@@ -417,7 +417,7 @@ Two ways in, one page:
   `<meta name="tv-input" content="dpad">`, which gives it the arrows instead of the pointer.
   An APK older than 2026-12-29 ignores it: press MENU once.
 - **Over HDMI**, Chrome full screen on the mini PC: [`hdmi/`](hdmi/), user service `homelab-tv`,
-  on demand. `hdmi/install.sh` copies it. The box has no CEC device, so the TV's remote does not
+  enabled at login. `hdmi/install.sh` copies it. The box has no CEC device, so the TV's remote does not
   reach it by itself: the launcher's "Mini PC" tile (`HdmiActivity`) shows the HDMI input inside
   JARVIS, catches the remote there and posts each key to `/api/hdmi/key`, which presses it in that
   Chrome through its DevTools port (9333, on 127.0.0.1 only). MENU changes HDMI input. On the TV's
