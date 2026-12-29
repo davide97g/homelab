@@ -457,7 +457,11 @@ app.get('/api/remote', guard(async () => {
   };
 }));
 
-app.post('/api/remote/power', guard(async (req) => { await tv.power(req.body.on === true); return { ok: true }; }));
+async function power(on) {
+  await tv.power(on);
+  await soundbar.follow(on).catch((err) => console.error('soundbar:', err.message));
+}
+app.post('/api/remote/power', guard(async (req) => { await power(req.body.on === true); return { ok: true }; }));
 app.post('/api/remote/volume', guard(async (req) => {
   const { current, delta, muted, toggleMute } = req.body;
   if (await soundbar.signedIn()) {
@@ -492,7 +496,7 @@ app.post('/api/remote/sleep', guard(async (req) => {
   clearTimeout(sleep?.timer);
   sleep = minutes === 0 ? null : {
     at: Date.now() + minutes * 60_000,
-    timer: setTimeout(() => { sleep = null; tv.power(false).catch((e) => console.error('sleep failed:', e.message)); }, minutes * 60_000),
+    timer: setTimeout(() => { sleep = null; power(false).catch((e) => console.error('sleep failed:', e.message)); }, minutes * 60_000),
   };
   return { ok: true, sleepAt: sleep?.at ?? null };
 }));

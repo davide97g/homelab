@@ -250,13 +250,13 @@ struct VolumeRow: View {
     @Environment(Remote.self) private var remote
     var body: some View {
         let v = remote.state?.volume
-        let level = remote.volumeDraft ?? Double(v?.current ?? 0)
+        let level = remote.volumeDraft ?? Double(v?.current ?? v?.min ?? 0)
         HStack(spacing: 12) {
             Button { remote.toggleMute() } label: {
                 Image(systemName: v?.muted == true ? "speaker.slash.fill" : "speaker.wave.2.fill").font(.title3.weight(.semibold)).frame(width: 48, height: 54).contentShape(.rect)
             }
             .buttonStyle(Press()).accessibilityLabel(v?.muted == true ? "Rimetti l’audio" : "Muto")
-            Slider(value: Binding(get: { level }, set: { if $0.rounded() != level { remote.setVolume($0.rounded()) } }), in: 0...Double(v?.max ?? 60))
+            Slider(value: Binding(get: { level }, set: { if $0.rounded() != level { remote.setVolume($0.rounded()) } }), in: Double(v?.min ?? 0)...Double(v?.max ?? 60))
                 .tint(.white).accessibilityLabel("Volume della TV").accessibilityValue("\(Int(level))")
             Text("\(Int(level))").font(.title3.weight(.semibold).monospacedDigit()).frame(width: 34, alignment: .trailing)
         }

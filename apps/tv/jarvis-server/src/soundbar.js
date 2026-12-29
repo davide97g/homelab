@@ -102,7 +102,7 @@ const waiting = new Map();
 const seen = new Map();
 let can = new Set();
 
-const WATCHED = ['/system/power/control', '/audio/volume', '/content/nowPlaying', '/audio/mode', '/audio/bass'];
+const WATCHED = ['/system/power/control', '/audio/volume', '/content/nowPlaying', '/audio/mode', '/audio/bass', '/audio/treble', '/audio/center'];
 
 function open() {
   if (link?.ws.readyState === WebSocket.OPEN) return Promise.resolve(link);
@@ -170,7 +170,11 @@ async function ask(resource, method, body) {
 export async function state() {
   if (!await signedIn()) return { signedIn: false };
   try { await open(); } catch (err) { console.error('soundbar:', err.message); return null; }
-  const v = seen.get('/audio/volume'), mode = seen.get('/audio/mode'), bass = seen.get('/audio/bass');
+  const v = seen.get('/audio/volume'), mode = seen.get('/audio/mode');
+  const tone = (name) => {
+    const t = seen.get(`/audio/${name}`);
+    return t?.properties ? { current: t.value, min: t.properties.min, max: t.properties.max, step: t.properties.step || 1 } : null;
+  };
   const playing = seen.get('/content/nowPlaying');
   const item = playing?.container?.contentItem ?? {};
   return {
@@ -178,7 +182,7 @@ export async function state() {
     on: seen.get('/system/power/control')?.power === 'ON',
     volume: v ? { current: v.value, min: v.min ?? 0, max: v.max ?? 100, muted: Boolean(v.muted) } : null,
     dialogue: mode?.properties?.supportedValues?.includes('DIALOG') ? mode.value === 'DIALOG' : null,
-    bass: bass?.properties ? { current: bass.value, min: bass.properties.min, max: bass.properties.max, step: bass.properties.step || 1 } : null,
+    bass: tone('bass'), treble: tone('treble'), center: tone('center'),
     source: item.source === 'PRODUCT' ? item.sourceAccount : item.source ?? null,
   };
 }
@@ -195,13 +199,23 @@ export async function setVolume({ current, delta, muted }) {
 
 export const toggleMute = async () => { await open(); return setVolume({ muted: !seen.get('/audio/volume')?.muted }); };
 
-export async function set({ on, dialogue, bass, source, transport }) {
+export async function set({ on, dialogue, source, transport, ...tones }) {
   if (typeof on === 'boolean') await ask('/system/power/control', 'POST', { power: on ? 'ON' : 'OFF' });
   if (typeof dialogue === 'boolean') await ask('/audio/mode', 'POST', { value: dialogue ? 'DIALOG' : 'NORMAL' });
-  if (Number.isFinite(bass)) await ask('/audio/bass', 'POST', { value: Math.round(bass) });
+  for (const name of ['bass', 'treble', 'center']) {
+    if (Number.isFinite(tones[name])) await ask(`/audio/${name}`, 'POST', { value: Math.round(tones[name]) });
+  }
   if (source === 'tv') await ask('/content/playbackRequest', 'POST', { source: 'PRODUCT', sourceAccount: 'TV' });
   if (source === 'bluetooth') await ask('/content/playbackRequest', 'POST', { source: 'BLUETOOTH', sourceAccount: '' });
   if (['PLAY', 'PAUSE', 'SKIPNEXT', 'SKIPPREVIOUS'].includes(transport)) await ask('/content/transportControl', 'PUT', { state: transport });
+}
+
+/** The soundbar goes on and off with the TV, but is left alone while it plays something else. */
+export async function follow(tvOn) {
+  const now = await state();
+  if (!now?.signedIn) return;
+  if (tvOn && !now.on) await set({ on: true, source: 'tv' });
+  if (!tvOn && now.on && now.source === 'TV') await set({ on: false });
 }
 
 /** For checking by hand which settings this model has. */

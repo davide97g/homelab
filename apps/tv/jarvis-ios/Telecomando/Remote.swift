@@ -104,7 +104,7 @@ final class Remote {
 
     func nudgeVolume(_ by: Int) {
         guard let v = state?.volume else { return }
-        setVolume(min(Double(v.max), max(0, (volumeDraft ?? Double(v.current)) + Double(by))))
+        setVolume(min(Double(v.max), max(Double(v.min), (volumeDraft ?? Double(v.current)) + Double(by))))
     }
 
     func toggleMute() {
@@ -117,7 +117,14 @@ final class Remote {
 
     func soundbar(on: Bool) { state?.soundbar?.on = on; ask("/api/remote/soundbar", ["on": on]) }
     func soundbar(dialogue: Bool) { state?.soundbar?.dialogue = dialogue; ask("/api/remote/soundbar", ["dialogue": dialogue]) }
-    func soundbar(bass: Int) { state?.soundbar?.bass?.current = bass; ask("/api/remote/soundbar", ["bass": bass]) }
+    func soundbar(tone: String, _ value: Int) {
+        switch tone {
+        case "bass": state?.soundbar?.bass?.current = value
+        case "treble": state?.soundbar?.treble?.current = value
+        default: state?.soundbar?.center?.current = value
+        }
+        ask("/api/remote/soundbar", [tone: value])
+    }
     func soundbar(source: String) { ask("/api/remote/soundbar", ["source": source]) }
 
     // MARK: the rest

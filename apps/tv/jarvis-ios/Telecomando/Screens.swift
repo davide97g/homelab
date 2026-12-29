@@ -193,7 +193,6 @@ struct RoomScreen: View {
 
 struct SoundbarSection: View {
     @Environment(Remote.self) private var remote
-    @State private var bass: Double?
     @State private var signingIn = false
     @Environment(\.webAuthenticationSession) private var web
 
@@ -207,15 +206,9 @@ struct SoundbarSection: View {
                     if let on = bar.dialogue {
                         Toggle("Voci più chiare", isOn: Binding(get: { on }, set: { remote.soundbar(dialogue: $0) }))
                     }
-                    if let b = bar.bass, b.max > b.min {
-                        LabeledContent("Bassi") {
-                            Slider(value: Binding(get: { bass ?? Double(b.current) }, set: { bass = $0 }),
-                                   in: Double(b.min)...Double(b.max), step: Double(b.step)) { editing in
-                                if !editing, let to = bass { remote.soundbar(bass: Int(to)); bass = nil }
-                            }
-                            .accessibilityLabel("Bassi")
-                        }
-                    }
+                    ToneSlider(name: "Bassi", id: "bass", tone: bar.bass)
+                    ToneSlider(name: "Alti", id: "treble", tone: bar.treble)
+                    ToneSlider(name: "Voci", id: "center", tone: bar.center)
                 }
             } else if remote.state?.soundbar?.signedIn == false {
                 Button(signingIn ? "Un attimo…" : "Accedi a Bose") { signIn() }.disabled(signingIn)
@@ -251,6 +244,27 @@ struct SoundbarSection: View {
     private func source(_ name: String, _ id: String, chosen: Bool) -> some View {
         Button { remote.soundbar(source: id) } label: {
             HStack { Text(name); Spacer(); if chosen { Image(systemName: "checkmark").fontWeight(.semibold) } }
+        }
+    }
+}
+
+/// Zero is the soundbar's own balance; sent when the finger lifts.
+private struct ToneSlider: View {
+    @Environment(Remote.self) private var remote
+    let name: String, id: String, tone: TVState.Soundbar.Tone?
+    @State private var draft: Double?
+
+    var body: some View {
+        if let t = tone, t.max > t.min {
+            HStack(spacing: 14) {
+                Text(name).frame(width: 52, alignment: .leading)
+                Slider(value: Binding(get: { draft ?? Double(t.current) }, set: { draft = $0 }),
+                       in: Double(t.min)...Double(t.max), step: Double(t.step)) { editing in
+                    if !editing, let to = draft { remote.soundbar(tone: id, Int(to)); draft = nil }
+                }
+                .accessibilityLabel(name)
+                Text("\(Int(draft ?? Double(t.current)) / t.step)").monospacedDigit().frame(width: 30, alignment: .trailing)
+            }
         }
     }
 }

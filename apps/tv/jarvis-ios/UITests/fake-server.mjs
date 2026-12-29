@@ -1,9 +1,9 @@
 // A TV that remembers what it was asked: GET /log returns and clears it.
 import { createServer } from 'node:http';
 let log = [];
-const state = { on: true, volume: { current: 20, max: 60, muted: false }, ambilight: { on: true, style: 'video' }, app: { package: 'a.b', name: 'Cinema' },
+const state = { on: true, volume: { current: 20, min: 10, max: 60, muted: false }, ambilight: { on: true, style: 'video' }, app: { package: 'a.b', name: 'Cinema' },
   nowPlaying: { id: 'f1', name: 'Un film di prova', year: 2020, paused: false, position: 600, duration: 6000 }, miniPc: true,
-  soundbar: { signedIn: true, on: true, dialogue: false, bass: { current: 0, min: -100, max: 100, step: 10 }, source: 'TV' }, sleepAt: null };
+  soundbar: { signedIn: true, on: true, dialogue: false, bass: { current: 0, min: -100, max: 100, step: 10 }, treble: { current: 0, min: -100, max: 100, step: 10 }, center: { current: 0, min: -100, max: 100, step: 10 }, source: 'TV' }, sleepAt: null };
 createServer((req, res) => {
   let body = '';
   req.on('data', (c) => (body += c)).on('end', () => {
