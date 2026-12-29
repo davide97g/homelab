@@ -8,7 +8,13 @@ actor API {
     private static let hosts: [String] = {
         // `-host http://localhost:8787` when run from Xcode against a tunnel
         if let own = UserDefaults.standard.string(forKey: "host") { return [own] }
+        #if targetEnvironment(simulator)
+        // iOS restarts the app by itself for the Lock Screen controls, without a test's
+        // arguments: a simulator must never fall back to the real TV.
+        return ["http://127.0.0.1:8798"]
+        #else
         return ["http://debian.fritz.box:8787", "http://192.168.15.126:8787"]
+        #endif
     }()
 
     private var base: URL?

@@ -32,6 +32,7 @@ final class Remote {
         do {
             let next: TVState = try await API.shared.get("/api/remote")
             if next != state { state = next }
+            await RemoteActivity.sync(next, start: UIApplication.shared.applicationState == .active)
             reachable = true
             if next.on, apps.isEmpty { await loadApps() }
         } catch is CancellationError {

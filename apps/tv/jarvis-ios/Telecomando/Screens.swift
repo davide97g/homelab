@@ -155,6 +155,7 @@ struct FilmsScreen: View {
 struct RoomScreen: View {
     @Environment(Remote.self) private var remote
     @AppStorage("volumeButtons") private var useButtons = true
+    @AppStorage(RemoteActivity.setting) private var lockScreen = true
     private let looks = [("video", "Segue l’immagine"), ("music", "Segue la musica"), ("lounge", "Luce calda")]
 
     var body: some View {
@@ -179,6 +180,10 @@ struct RoomScreen: View {
                     }
                 } header: { Text("Spegni la TV") }
                 .disabled(!remote.isOn)
+                Section {
+                    Toggle("Comandi nella schermata di blocco", isOn: $lockScreen)
+                } footer: { Text("Compaiono quando apri l’app con la TV accesa, e spariscono quando la spegni da qui.") }
+                .onChange(of: lockScreen) { Task { await remote.refresh() } }
                 Section {
                     Toggle("Tasti volume del telefono", isOn: $useButtons)
                 } footer: { Text("Con l’app aperta, i tasti sul lato dell’iPhone alzano e abbassano la TV.") }

@@ -16,7 +16,7 @@ final class RemoteTests: XCTestCase {
     }
 
     func testSurfaceAndButtons() async throws {
-        let app = start("-arrows", "NO")
+        let app = start("-arrows", "NO", "-lockScreen", "NO")
         XCTAssert(app.staticTexts["Un film di prova"].waitForExistence(timeout: 10))
         _ = try await log()
         let pad = app.descendants(matching: .any)["Superficie"].firstMatch
@@ -46,7 +46,7 @@ final class RemoteTests: XCTestCase {
     }
 
     func testOtherTabs() async throws {
-        let app = start("-tab", "1")
+        let app = start("-tab", "1", "-lockScreen", "NO")
         XCTAssert(app.buttons["Netflix"].waitForExistence(timeout: 10))
         _ = try await log()
         app.buttons["Mini PC"].tap()
@@ -66,5 +66,43 @@ final class RemoteTests: XCTestCase {
         sent = try await log(); XCTAssert(sent.first?.contains("music") == true, "\(sent)")
         app.buttons["Tra 30 minuti"].tap()
         sent = try await log(); XCTAssertEqual(sent, [#"/api/remote/sleep {"minutes":30}"#])
+    }
+
+    /// The buttons outside the app. Needs a simulator with a Dynamic Island. With
+    /// TEST_RUNNER_SHOTS=<folder> it also leaves pictures there.
+    func testIslandAndLockScreen() async throws {
+        let app = start()
+        XCTAssert(app.staticTexts["Un film di prova"].waitForExistence(timeout: 10))
+        try await Task.sleep(for: .seconds(2))
+        let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCUIDevice.shared.press(.home)
+        try await Task.sleep(for: .seconds(2))
+        shot("island")
+        home.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.035)).press(forDuration: 1.2)
+        XCTAssert(home.buttons["Alza il volume"].firstMatch.waitForExistence(timeout: 5))
+        shot("expanded")
+        _ = try await log()
+        home.buttons["Alza il volume"].firstMatch.tap()
+        try await Task.sleep(for: .seconds(1))
+        var sent = try await log(); XCTAssertEqual(sent, [#"/api/remote/volume {"delta":3}"#])
+        XCUIDevice.shared.press(.home)
+        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+        try await Task.sleep(for: .seconds(2))
+        XCUIDevice.shared.press(.home)
+        try await Task.sleep(for: .seconds(2))
+        shot("lock")
+        home.buttons["Muto"].firstMatch.tap()
+        try await Task.sleep(for: .seconds(1))
+        sent = try await log(); XCTAssertEqual(sent, [#"/api/remote/volume {"toggleMute":true}"#])
+        // switching the TV off takes the controls away
+        home.buttons["Spegni la TV"].firstMatch.tap()
+        try await Task.sleep(for: .seconds(1))
+        sent = try await log(); XCTAssertEqual(sent, [#"/api/remote/power {"on":false}"#])
+        XCTAssert(home.buttons["Muto"].firstMatch.waitForNonExistence(timeout: 5))
+    }
+
+    private func shot(_ name: String) {
+        guard let folder = ProcessInfo.processInfo.environment["SHOTS"] else { return }
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(filePath: "\(folder)/\(name).png"))
     }
 }

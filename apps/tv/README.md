@@ -436,7 +436,9 @@ pointer comes back for them, over HDMI Chrome's spatial navigation moves between
 
 [`jarvis-ios/`](jarvis-ios/): a touch surface (or arrows), volume with the phone's own buttons,
 playback, every app on the TV, the dock's sites and the Mini PC screen, films from the library,
-Ambilight, sleep timer, power. Also Control Center buttons, a Home Screen widget and Siri actions.
+Ambilight, sleep timer, power. Also Control Center buttons, Home Screen widgets and Siri actions.
+While the TV is on, opening the app leaves volume, mute, pause and power on the Lock Screen, and in
+the Dynamic Island on the iPhones that have one (a Live Activity: iOS ends it after eight hours).
 It talks to jarvis-server's `/api/remote*`, which holds the TV's credentials.
 
 ```sh
@@ -449,7 +451,8 @@ xcodebuild -project Telecomando.xcodeproj -scheme Telecomando -configuration Rel
 xcrun devicectl device install app --device <udid> build/Build/Products/Release-iphoneos/Telecomando.app
 ```
 
-UI tests: `node UITests/fake-server.mjs`, then the scheme's tests. They never touch the real TV.
+UI tests: `node UITests/fake-server.mjs`, then the scheme's tests, on a simulator with a Dynamic
+Island. A simulator only ever talks to that fake server, never to the real TV.
 The TV answers 500 for the icons of sideloaded apps and Prime Video; those show an initial. Its
 apps take no text from outside, so the keyboard only types into the Mini PC page.
 

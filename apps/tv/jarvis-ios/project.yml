@@ -32,6 +32,7 @@ targets:
         CFBundleDevelopmentRegion: it
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
+        NSSupportsLiveActivities: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSLocalNetworkUsageDescription: Serve per comandare la TV attraverso il mini PC di casa.
         # jarvis-server speaks plain HTTP on the home network and nowhere else
