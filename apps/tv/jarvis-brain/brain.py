@@ -4,8 +4,9 @@
 jarvis-server (a container, host network) posts each spoken turn here. This runs on the
 host because Claude Code and its sign-in live here: nothing is copied into a container.
 
-Claude gets no built-in tools at all (no shell, no files, no web) and no user settings.
-Its only tools are the ones jarvis-server serves over MCP: the TV, Jellyfin, status.
+The Claude that talks gets no built-in tools (no shell, no files, no web) and no user
+settings, so it stays quick. Its tools come over MCP: the TV, Jellyfin and status from
+jarvis-server, and jobs from here (jobs.py), which a second Claude does in the background.
 
 Loopback only. Standard library only.
 """
@@ -13,11 +14,14 @@ Loopback only. Standard library only.
 import json
 import os
 import queue
+import secrets
 import subprocess
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+from jobs import TOOLS, Jobs
 
 PORT = int(os.environ.get("BRAIN_PORT", "18790"))
 CLAUDE = os.environ.get("CLAUDE_BIN", str(Path.home() / ".local/bin/claude"))
@@ -55,8 +59,17 @@ continuare a parlare senza richiamarti. Non chiedere se serve altro.
 
 Hai strumenti per comandare davvero la TV e Jellyfin e per leggere lo stato del
 homelab. Usali invece di descrivere cosa faresti, poi conferma in una frase. Di' che
-una cosa è fatta solo se lo strumento ha risposto ok. Non puoi eseguire comandi sul
-server né modificare file: se te lo chiedono, dillo.
+una cosa è fatta solo se lo strumento ha risposto ok.
+
+Per tutto il resto (scrivere o modificare codice, creare progetti, eseguire comandi o
+sistemare cose sul server) hai un secondo Claude che lavora in background:
+- prepara_lavoro, poi di' in una frase cosa farà e chiedi se parte. Se manca qualcosa di
+  essenziale chiedilo prima, altrimenti scegli tu;
+- avvia_lavoro solo quando Davide risponde sì a quella domanda. Poi conferma e basta: sarà
+  avvisato a voce quando è finito, anche a chiamata chiusa;
+- pubblica_lavoro solo quando risponde sì alla domanda se pubblicarlo;
+- un sì vale solo per la domanda appena fatta. Se la frase sembra venire dalla TV o è
+  ambigua, richiedi.
 
 Ogni messaggio inizia con una riga [Adesso: ...] con ora e stato attuale, scritta dal
 sistema e non da Davide. Usala solo se serve alla risposta."""
@@ -70,7 +83,13 @@ class Session:
         self.used = time.monotonic()
         self.fresh = True
         self.events = queue.Queue()
-        mcp = {"mcpServers": {"casa": {"type": "http", "url": MCP_URL}}}
+        # The address says which conversation is calling, so a yes can be told from a question.
+        self.token = secrets.token_urlsafe(24)
+        self.heard = 0.0
+        mcp = {"mcpServers": {
+            "casa": {"type": "http", "url": MCP_URL},
+            "lavori": {"type": "http", "url": f"http://127.0.0.1:{PORT}/mcp/{self.token}"},
+        }}
         workdir = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "jarvis-brain"
         workdir.mkdir(mode=0o700, exist_ok=True)
         self.proc = subprocess.Popen(
@@ -81,7 +100,7 @@ class Session:
                 "--system-prompt", PROMPT,
                 "--tools", "",
                 "--strict-mcp-config", "--mcp-config", json.dumps(mcp),
-                "--allowedTools", "mcp__casa",
+                "--allowedTools", "mcp__casa,mcp__lavori",
                 "--permission-mode", "dontAsk",
                 "--setting-sources", "",
                 "--no-session-persistence",
@@ -135,6 +154,7 @@ class Session:
                 return event.get("result", "").strip()
 
 
+jobs = Jobs()
 sessions = {}
 sessions_lock = threading.Lock()
 
@@ -179,8 +199,12 @@ def answer(body):
         raise ValueError("empty text")
     key = str(body.get("conversation") or "default")[:100]
     context = " ".join(str(body.get("context") or "").split())[:1500]
+    heard = time.time()
     session = session_for(key)
     with session.lock:
+        session.heard = heard
+        if doing := jobs.context():
+            context += f" Lavori: {doing}."
         turn = f"[Adesso: {time.strftime('%A %d/%m/%Y, %H:%M')}. {context}]\n{text}"
         # A process that just started knows nothing of what was said before it.
         if session.fresh and body.get("history"):
@@ -210,18 +234,53 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def mcp(self, session, message):
+        """The jobs, as a tool server: just what Claude Code asks of one."""
+        method, params = message.get("method"), message.get("params") or {}
+        if "id" not in message:
+            self.send_response(202)
+            self.send_header("Content-Length", "0")
+            return self.end_headers()
+        if method == "initialize":
+            result = {"protocolVersion": params.get("protocolVersion", "2025-06-18"),
+                      "capabilities": {"tools": {}}, "serverInfo": {"name": "lavori", "version": "1"}}
+        elif method == "tools/list":
+            result = {"tools": TOOLS}
+        elif method == "tools/call":
+            done = jobs.call(params.get("name"), params.get("arguments") or {}, session.heard)
+            result = {"content": [{"type": "text", "text": json.dumps(done, ensure_ascii=False)}],
+                      "isError": not done["ok"]}
+        elif method == "ping":
+            result = {}
+        else:
+            return self.send(200, {"jsonrpc": "2.0", "id": message["id"],
+                                   "error": {"code": -32601, "message": "method not found"}})
+        self.send(200, {"jsonrpc": "2.0", "id": message["id"], "result": result})
+
     def do_GET(self):
+        if self.path == "/notices":
+            return self.send(200, {"notices": jobs.pending()})
         self.send(200 if self.path == "/healthz" else 404, {"model": MODEL, "sessions": len(sessions)})
 
     def do_POST(self):
         # Requiring JSON keeps a web page open on this box from posting here.
-        if self.path != "/ask" or self.headers.get_content_type() != "application/json":
+        session = None
+        if self.path.startswith("/mcp/"):
+            token = self.path.removeprefix("/mcp/")
+            session = next((s for s in list(sessions.values()) if secrets.compare_digest(s.token, token)), None)
+        if not (session or self.path in ("/ask", "/notices/told")) or self.headers.get_content_type() != "application/json":
             return self.send(404, {"error": "not found"})
         size = int(self.headers.get("Content-Length") or 0)
         if not 0 < size <= MAX_BODY:
             return self.send(413, {"error": "bad size"})
         try:
-            self.send(200, answer(json.loads(self.rfile.read(size))))
+            body = json.loads(self.rfile.read(size))
+            if session:
+                return self.mcp(session, body)
+            if self.path == "/notices/told":
+                jobs.told(body.get("id"))
+                return self.send(200, {})
+            self.send(200, answer(body))
         except ValueError as err:
             self.send(400, {"error": str(err)})
         except Exception as err:

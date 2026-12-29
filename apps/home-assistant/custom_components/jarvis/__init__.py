@@ -10,6 +10,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
 from .call import Calls
+from .notices import async_setup_notices
 
 PLATFORMS = [Platform.CONVERSATION]
 
@@ -19,6 +20,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.runtime_data = Calls(hass)
     await entry.runtime_data.async_setup()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    entry.async_on_unload(async_setup_notices(hass, entry.runtime_data))
     return True
 
 

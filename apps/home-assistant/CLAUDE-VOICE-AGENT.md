@@ -25,7 +25,13 @@ its limits.
   Assistant ends a run after 15 s of silence; `custom_components/jarvis/call.py` opens it
   again, with the wake sound off for the length of the call. What the TV says meanwhile is
   transcribed and sent to Claude too, which answers `[ignora]`: nothing is spoken.
-- **Five tools and nothing else:** `play_media`, `search_media`, `control_playback`,
+- **Jobs.** Anything longer than a tool call (write code, create a project, fix something on
+  the server) goes to a second Claude Code in the background (`jarvis-brain/jobs.py`), with
+  the full reach of the box's user, in auto mode. Starting and publishing each need a yes in
+  a later sentence, checked in code; until published, its git cannot push. Existing
+  repositories get a branch and a folder of their own under `~/projects/.jarvis`. When a job
+  ends, Home Assistant says so on the speaker (`notices.py`) and listens for the answer.
+- **Five direct tools:** `play_media`, `search_media`, `control_playback`,
   `tv_key`, `homelab_status`. Claude Code's own tools (shell, files, web) are off
   (`--tools ""`) and user settings are not loaded. Anyone in the room, or the TV itself, can
   say the wake word: decide on purpose before adding a tool that changes something.
