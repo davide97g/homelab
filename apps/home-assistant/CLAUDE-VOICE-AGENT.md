@@ -20,6 +20,17 @@ its limits.
 
 - **A session per conversation.** Home Assistant's `conversation_id` picks the process, so
   "metti il secondo" knows what was listed before. Ten idle minutes end it.
+- **The wake word starts a real Claude voice call** (`apps/tv/jarvis-line`): the same
+  `/voice call` as in Claude Code, in a session on the mini PC that stays open between calls.
+  The Dot drops in on "jarvis", a second Echo that is the Dot's own software built for the
+  PC; `line.py` joins it to the call through PipeWire. `custom_components/jarvis/line.py`
+  places the call. It ends on "chiudi la chiamata" or "spegniti", the Dot's button, or 10
+  quiet minutes. To go back to the pipeline below: `touch ~/.local/state/jarvis-line/off`.
+  Needs UDP 28930 and 28932 from the LAN, and one pairing: `systemctl --user kill -s USR1
+  jarvis-line`, then hold both volume buttons on the Dot for 2 seconds.
+
+What follows is the pipeline, used when the line is down:
+
 - **Like a phone call.** After the wake word the microphone stays open until Davide says
   goodbye (`[fine]` in Claude's answer) or 10 minutes pass without a word for JARVIS. Home
   Assistant ends a run after 15 s of silence; `custom_components/jarvis/call.py` opens it

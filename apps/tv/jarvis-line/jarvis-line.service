@@ -1,0 +1,12 @@
+[Unit]
+Description=JARVIS' line: the Echo Dot's Drop In, answered by a Claude Code voice call
+After=pipewire.service wireplumber.service
+
+[Service]
+ExecStart=/usr/bin/python3 %h/ops/jarvis-line/line.py
+Restart=always
+RestartSec=5
+MemoryMax=8G
+
+[Install]
+WantedBy=default.target

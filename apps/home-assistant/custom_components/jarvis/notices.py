@@ -43,12 +43,18 @@ def async_setup_notices(hass: HomeAssistant, calls: Calls) -> CALLBACK_TYPE:
                 notices = (await resp.json())["notices"]
             if not notices:
                 return
+            if calls.line:
+                if calls.line.busy(satellite):
+                    return  # on a call with Claude: say it afterwards
+                calls.line.hold()
             await hass.services.async_call(
                 "assist_satellite",
                 "start_conversation",
                 {"entity_id": satellite, "start_message": notices[0]["text"]},
                 blocking=True,
             )
+            if calls.line:
+                calls.line.hold()
             async with http.post(
                 f"{BRAIN}/notices/told", json={"id": notices[0]["id"]}, timeout=TIMEOUT
             ) as resp:

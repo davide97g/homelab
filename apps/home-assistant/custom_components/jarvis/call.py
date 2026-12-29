@@ -18,6 +18,7 @@ from homeassistant.helpers.event import async_call_later, async_track_state_chan
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN, LOGGER
+from .line import Line
 
 CALL_SECONDS = 10 * 60
 # After a reply the satellite listens again by itself; this is how long it gets.
@@ -49,6 +50,7 @@ class Calls:
     calls: dict[str, Call] = field(default_factory=dict)
     # Wake sounds switched off for a call, kept on disk so a restart puts them back.
     muted: dict[str, str] = field(default_factory=dict)
+    line: Line | None = None
 
     def __post_init__(self) -> None:
         """Set up the storage."""
@@ -150,6 +152,8 @@ class Calls:
             await self.async_end(satellite)
             return
         call.opening = True
+        if self.line:
+            self.line.hold()
         try:
             await self.hass.services.async_call(
                 "assist_satellite",

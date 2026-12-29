@@ -72,6 +72,9 @@ class JarvisAgent(conversation.ConversationEntity, conversation.AbstractConversa
 
         satellite = user_input.satellite_id
         calls = self.entry.runtime_data
+        if calls.line.busy(satellite):
+            # The wake word started a Claude call; these words are being heard there.
+            return self._say(user_input, chat_log, "", False)
         # Reopening the microphone starts a new Home Assistant conversation each time; the
         # call keeps the one it began with, so JARVIS remembers all of it.
         conversation_id = calls.conversation_id(satellite) or chat_log.conversation_id
@@ -103,6 +106,16 @@ class JarvisAgent(conversation.ConversationEntity, conversation.AbstractConversa
         else:
             listen = False
 
+        return self._say(user_input, chat_log, answer, listen)
+
+    def _say(
+        self,
+        user_input: conversation.ConversationInput,
+        chat_log: conversation.ChatLog,
+        answer: str,
+        listen: bool,
+    ) -> conversation.ConversationResult:
+        """The answer, as Home Assistant wants it."""
         chat_log.async_add_assistant_content_without_tools(
             conversation.AssistantContent(agent_id=user_input.agent_id, content=answer)
         )
