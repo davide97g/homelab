@@ -1,0 +1,78 @@
+# XcodeGen spec. `xcodegen generate` writes Telecomando.xcodeproj (gitignored).
+name: Telecomando
+options:
+  bundleIdPrefix: it.davideghiotto
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""
+targets:
+  Telecomando:
+    type: application
+    platform: iOS
+    sources: [Telecomando, Shared]
+    dependencies:
+      - target: Controls
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: it.davideghiotto.telecomando
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: Telecomando/Info.plist
+      properties:
+        CFBundleDisplayName: Telecomando
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: it
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSLocalNetworkUsageDescription: Serve per comandare la TV attraverso il mini PC di casa.
+        # jarvis-server speaks plain HTTP on the home network and nowhere else
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSExceptionDomains:
+            fritz.box: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: true }
+  Controls:
+    type: app-extension
+    platform: iOS
+    sources: [Controls, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: it.davideghiotto.telecomando.controls
+    info:
+      path: Controls/Info.plist
+      properties:
+        CFBundleDisplayName: Telecomando
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSLocalNetworkUsageDescription: Serve per comandare la TV attraverso il mini PC di casa.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSExceptionDomains:
+            fritz.box: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: true }
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  # Every gesture and button against UITests/fake-server.mjs, never the real TV:
+  #   node UITests/fake-server.mjs &  then the Telecomando scheme's tests
+  UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: Telecomando
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: it.davideghiotto.telecomando.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Telecomando:
+    build: { targets: { Telecomando: all } }
+    run: { config: Debug }
+    test: { config: Debug, targets: [UITests] }

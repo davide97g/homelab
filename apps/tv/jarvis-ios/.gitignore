@@ -1,0 +1,6 @@
+Telecomando.xcodeproj
+build/
+Telecomando/Info.plist
+Controls/Info.plist
+# the painting on the TV's desktop, ours to look at and not to publish (jarvis-tv/app/src/private)
+Telecomando/Resources/pond.jpg

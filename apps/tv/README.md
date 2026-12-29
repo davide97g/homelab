@@ -14,11 +14,12 @@ and pulses the set's own Ambilight while it speaks.
                                                     TTS + Ambilight
 ```
 
-Two pieces:
+The pieces:
 
 - [`jarvis-tv/`](jarvis-tv/) — the Android TV launcher. Kotlin, plain Views, ~3.5 MB.
 - [`jarvis-server/`](jarvis-server/) — Node on the mini PC. Serves the phone webapp,
   transcribes, asks OpenAI, pushes the answer to the TV.
+- [`jarvis-ios/`](jarvis-ios/) — Telecomando, the iPhone remote. SwiftUI, home Wi-Fi only.
 - [`tv-preview/`](tv-preview/) — the home screen mocked in a browser at the TV's real
   1920×1080 surface, so design changes are judged without a build + install round trip.
 
@@ -425,6 +426,27 @@ Two ways in, one page:
 
 The sites it opens keep their own logins, one per way in, and were made for a mouse: on the TV the
 pointer comes back for them, over HDMI Chrome's spatial navigation moves between links.
+
+## Telecomando, the iPhone remote
+
+[`jarvis-ios/`](jarvis-ios/): a touch surface (or arrows), volume with the phone's own buttons,
+playback, every app on the TV, the dock's sites and the Mini PC screen, films from the library,
+Ambilight, sleep timer, power. Also Control Center buttons, a Home Screen widget and Siri actions.
+It talks to jarvis-server's `/api/remote*`, which holds the TV's credentials.
+
+```sh
+cd apps/tv/jarvis-ios
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer   # the selected 26.1.1 has no iOS platform
+xcodegen generate
+xcodebuild -project Telecomando.xcodeproj -scheme Telecomando -configuration Release \
+  -destination "platform=iOS,id=<udid>" -allowProvisioningUpdates DEVELOPMENT_TEAM=<team> \
+  -derivedDataPath build build
+xcrun devicectl device install app --device <udid> build/Build/Products/Release-iphoneos/Telecomando.app
+```
+
+UI tests: `node UITests/fake-server.mjs`, then the scheme's tests. They never touch the real TV.
+The TV answers 500 for the icons of sideloaded apps and Prime Video; those show an initial. Its
+apps take no text from outside, so the keyboard only types into the Mini PC page.
 
 ## Known, not yet fixed
 
