@@ -179,8 +179,10 @@ An empty `-e server_host ""` does **not** clear a stored value; use `pm clear`.
 `.env` from the Dokploy Environment tab. The launcher APK is not deployed that way: it installs
 over ADB on the LAN with `scripts/deploy-tv.sh`.
 
-`.env` on the box holds `OPENAI_API_KEY` and the two model names. The compose file
-uses `network_mode: host` because the mDNS advert has to reach the LAN and the service
+The answers come from [`jarvis-brain`](jarvis-brain), Claude Code on the host at
+`127.0.0.1:18790`, which calls back into `/mcp` for its tools: see
+[the voice agent](../home-assistant/CLAUDE-VOICE-AGENT.md). `OPENAI_API_KEY` in `.env` is only
+for transcribing audio sent to `/api/ask`. The compose file uses `network_mode: host` because the mDNS advert has to reach the LAN and the service
 probes have to see the host's own ports, and mounts `/proc` read-only as `/host/proc`
 for the CPU, memory and uptime figures.
 
@@ -192,6 +194,8 @@ and a port probe treats all three alike without mounting a socket into the conta
 |---|---|
 | `GET /` | the phone webapp |
 | `POST /api/ask` | `audio` file or `text` field → transcript + answer, pushed to the TV |
+| `POST /api/converse` | one turn from Home Assistant → the answer; nothing goes to the TV |
+| `POST /mcp` | the tools for `jarvis-brain`, loopback only |
 | `GET /api/status` | the same snapshot the TV gets |
 | `GET /healthz` | for the container healthcheck |
 | `POST /api/key` | send one allowlisted JointSpace key (D-pad, volume, playback) |

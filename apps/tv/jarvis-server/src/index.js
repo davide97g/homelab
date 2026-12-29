@@ -4,7 +4,9 @@ import { WebSocketServer } from 'ws';
 import { Bonjour } from 'bonjour-service';
 import { createServer } from 'node:http';
 import { snapshot, describe } from './homelab.js';
-import { transcribe, chat, systemPrompt, TOOLS } from './openai.js';
+import { transcribe } from './openai.js';
+import { answer } from './brain.js';
+import { mountMcp } from './mcp.js';
 import * as jf from './jellyfin.js';
 import * as tv from './jointspace.js';
 import * as sites from './sites.js';
@@ -142,48 +144,10 @@ const HANDLERS = {
   search_media: searchMedia,
   control_playback: controlPlayback,
   tv_key: tvKey,
+  homelab_status: async () => ({ ok: true, status: describe(await snapshot()) }),
 };
 
-/**
- * Run the model, execute any tools it asks for, feed the results back, and return
- * what it finally says. Two rounds is enough for "search, then confirm"; more than
- * that and it is looping rather than working.
- */
-async function answer(question, context, history = []) {
-  const messages = [
-    { role: 'system', content: systemPrompt(context) },
-    ...history,
-    { role: 'user', content: question },
-  ];
-
-  for (let round = 0; round < 3; round++) {
-    const msg = await chat(messages, TOOLS);
-    messages.push(msg);
-
-    const calls = msg.tool_calls ?? [];
-    if (calls.length === 0) return msg.content?.trim() ?? '';
-
-    for (const call of calls) {
-      const handler = HANDLERS[call.function.name];
-      let result;
-      try {
-        const args = JSON.parse(call.function.arguments || '{}');
-        console.log('tool:', call.function.name, args);
-        result = handler ? await handler(args) : { ok: false, error: 'strumento sconosciuto' };
-      } catch (err) {
-        console.error('tool failed:', err);
-        result = { ok: false, error: String(err.message || err) };
-      }
-      messages.push({
-        role: 'tool',
-        tool_call_id: call.id,
-        content: JSON.stringify(result),
-      });
-    }
-  }
-
-  return 'Ho fatto un po\' di confusione, riprova.';
-}
+mountMcp(app, HANDLERS);
 
 /** The homelab and the TV right now, as the plain text the model reads. */
 async function currentContext() {
@@ -208,7 +172,7 @@ app.post('/api/ask', upload.single('audio'), async (req, res) => {
 
     broadcast({ type: 'transcript', text: question });
 
-    const reply = await answer(question, await currentContext());
+    const reply = await answer({ text: question, context: await currentContext(), conversation: 'phone' });
 
     broadcast({ type: 'say', text: reply, lang: 'it-IT' });
     res.json({ question, answer: reply });
@@ -240,7 +204,8 @@ app.post('/api/converse', async (req, res) => {
     const history = (Array.isArray(req.body.history) ? req.body.history : [])
       .map(asTurn).filter(Boolean).slice(-8);
     console.log('converse:', text);
-    res.json({ answer: await answer(text, await currentContext(), history) });
+    const conversation = String(req.body.conversation || 'voice');
+    res.json({ answer: await answer({ text, context: await currentContext(), history, conversation }) });
   } catch (err) {
     console.error('converse failed:', err);
     res.status(500).json({ error: String(err.message || err) });

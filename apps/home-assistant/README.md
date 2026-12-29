@@ -1,12 +1,13 @@
 # Home Assistant: the voice hub
 
-Your own voice assistant, local except for the one model call jarvis makes.
+Your own voice assistant, local except for the model: Claude, through
+[jarvis-brain](CLAUDE-VOICE-AGENT.md).
 
 ```
 "Alexa, …" ──▶ Echo Dot ──ESPHome──▶ Home Assistant ──▶ Parakeet (speech → text)
 (echo-dot-assist)                         │
  HA iPhone app ──────────────────────────▶│──▶ JARVIS integration ──▶ jarvis-server :8787
-                                          │                           (model + TV, Jellyfin,
+                                          │                           (Claude + TV, Jellyfin,
                                           └──▶ Piper (text → speech)    homelab tools)
 ```
 

@@ -73,7 +73,11 @@ class JarvisAgent(conversation.ConversationEntity, conversation.AbstractConversa
         try:
             async with async_get_clientsession(self.hass).post(
                 f"{self._url}/api/converse",
-                json={"text": user_input.text, "history": history},
+                json={
+                    "text": user_input.text,
+                    "history": history,
+                    "conversation": chat_log.conversation_id,
+                },
                 timeout=TIMEOUT,
             ) as resp:
                 resp.raise_for_status()
