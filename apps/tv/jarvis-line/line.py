@@ -101,6 +101,10 @@ class Session:
         time.sleep(0.25)
         self.keys("Enter")
 
+    def unreachable(self):
+        """The last call failed on the way to Anthropic, it was not ended."""
+        return "Couldn't reach the voice service" in self.screen().rpartition("/voice call")[2]
+
     def hang_up(self):
         if self.on_call():
             self.keys("C-x", "h")
@@ -279,6 +283,7 @@ class Line:
             self.over.clear()
             self._drain(self.from_dot)
             self._drain(self.to_dot)
+            self.nodes()  # back, if something stopped them
             self.session.ensure()
             self.session.said(reset=True)
             self._pump_in()
@@ -309,6 +314,7 @@ class Line:
     def _watch(self):
         heard = time.monotonic()
         leaving = None
+        redials = 0
         while not self.over.wait(0.4):
             for who, words in self.session.said():
                 if who == "User":
@@ -325,6 +331,13 @@ class Line:
                 log("nobody spoke for 10 minutes")
                 break
             if now - heard > 5 and not self.session.on_call():
+                if redials < 2 and self.session.unreachable():
+                    redials += 1
+                    log("the voice service did not answer, calling again")
+                    self.session.start_call()
+                    if self._join(time.monotonic() + 20):
+                        heard = time.monotonic()
+                        continue
                 log("Claude ended the call")
                 break
         if not self.over.is_set() and self.live:
@@ -363,7 +376,7 @@ if __name__ == "__main__":
     line = Line()
     signal.signal(signal.SIGTERM, line.stop)
     signal.signal(signal.SIGINT, line.stop)
-    # `systemctl --user kill -s USR1 jarvis-line`: pair with an Echo whose volume buttons are held.
+    # `systemctl --user kill --kill-whom=main -s USR1 jarvis-line`: pair with an Echo whose volume buttons are held.
     signal.signal(signal.SIGUSR1, lambda *_: line.host.send_signal(signal.SIGWINCH))
     try:
         line.main()

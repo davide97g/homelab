@@ -26,8 +26,8 @@ its limits.
   PC; `line.py` joins it to the call through PipeWire. `custom_components/jarvis/line.py`
   places the call. It ends on "chiudi la chiamata" or "spegniti", the Dot's button, or 10
   quiet minutes. To go back to the pipeline below: `touch ~/.local/state/jarvis-line/off`.
-  Needs UDP 28930 and 28932 from the LAN, and one pairing: `systemctl --user kill -s USR1
-  jarvis-line`, then hold both volume buttons on the Dot for 2 seconds.
+  Needs UDP 28930 and 28932 from the LAN, and one pairing: `systemctl --user kill
+  --kill-whom=main -s USR1 jarvis-line`, then hold both volume buttons on the Dot for 2 seconds.
 
 What follows is the pipeline, used when the line is down:
 
