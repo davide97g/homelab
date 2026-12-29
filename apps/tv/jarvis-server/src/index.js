@@ -9,6 +9,7 @@ import * as jf from './jellyfin.js';
 import * as tv from './jointspace.js';
 import * as sites from './sites.js';
 import * as quiz from './quiz.js';
+import * as hdmi from './hdmi.js';
 
 const PORT = Number(process.env.PORT || 8787);
 const JELLYFIN_PACKAGE = 'org.jellyfin.androidtv';
@@ -409,6 +410,16 @@ app.get('/api/sites/:id/icon', async (req, res) => {
   res.set('Content-Type', out.type);
   res.set('Cache-Control', 'public, max-age=86400');
   res.send(out.body);
+});
+
+// ── the mini PC's own HDMI output ──────────────────────────────────────────────
+app.get('/api/hdmi', async (_req, res) => res.json({ ready: await hdmi.ready() }));
+app.post('/api/hdmi/key', async (req, res) => {
+  try {
+    res.json({ ok: true, ...await hdmi.press(String(req.body.key ?? ''), req.body.repeat === true) });
+  } catch (err) {
+    res.status(503).json({ error: err.message });
+  }
 });
 
 // ── quiz night ─────────────────────────────────────────────────────────────────

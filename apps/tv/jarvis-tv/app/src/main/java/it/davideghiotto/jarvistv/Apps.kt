@@ -44,6 +44,9 @@ object Apps {
     /** Not an app: the card at the end of the drum that shows or hides the rest. */
     const val MORE = "jarvis:more"
 
+    /** Not a package either: the mini PC on its HDMI input, [HdmiActivity]. */
+    const val HDMI = "jarvis:hdmi"
+
     fun isFavourite(app: LaunchableApp) = app.pkg in FAVOURITES
 
     private const val FALLBACK_ACCENT = 0xFF4DE8F4.toInt()
@@ -78,6 +81,7 @@ object Apps {
     }
 
     fun launch(ctx: Context, app: LaunchableApp): Boolean {
+        if (app.pkg == HDMI) { HdmiActivity.open(ctx); return true }
         app.url?.let { WebApps.open(ctx, app.label, it); return true }
         return launch(ctx, app.pkg)
     }

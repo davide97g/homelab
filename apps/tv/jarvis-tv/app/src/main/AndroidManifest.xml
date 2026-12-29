@@ -17,6 +17,10 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
         </intent>
+        <!-- the HDMI inputs, for HdmiActivity -->
+        <intent>
+            <action android:name="android.media.tv.TvInputService" />
+        </intent>
     </queries>
 
     <application
@@ -85,6 +89,16 @@
             android:screenOrientation="landscape"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode"
             android:hardwareAccelerated="true"
+            android:theme="@style/Theme.JarvisTv" />
+
+        <!-- The mini PC's HDMI input, with the remote passed on to it. -->
+        <activity
+            android:name=".HdmiActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="it.davideghiotto.jarvistv.hdmi"
+            android:screenOrientation="landscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode"
             android:theme="@style/Theme.JarvisTv" />
 
         <activity

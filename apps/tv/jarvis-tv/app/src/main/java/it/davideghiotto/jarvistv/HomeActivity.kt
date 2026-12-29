@@ -225,7 +225,8 @@ class HomeActivity : AppCompatActivity() {
      * hide nothing.
      */
     private fun drum(): List<LaunchableApp> {
-        val web = sites.map { WebApps.entry(this, it, siteIcons[it.id]) }
+        val hdmi = if (HdmiActivity.inputs(this).isEmpty()) emptyList() else listOf(WebApps.hdmiEntry(this))
+        val web = sites.map { WebApps.entry(this, it, siteIcons[it.id]) } + hdmi
         val favs = all.filter(Apps::isFavourite)
         if (favs.isEmpty() || favs.size == all.size) return all + web
         return if (showAll) all + web + toggleCard(R.string.fewer_apps)

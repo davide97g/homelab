@@ -418,7 +418,10 @@ Two ways in, one page:
   An APK older than 2026-12-29 ignores it: press MENU once.
 - **Over HDMI**, Chrome full screen on the mini PC: [`hdmi/`](hdmi/), user service `homelab-tv`,
   on demand. `hdmi/install.sh` copies it. The box has no CEC device, so the TV's remote does not
-  reach it by itself.
+  reach it by itself: the launcher's "Mini PC" tile (`HdmiActivity`) shows the HDMI input inside
+  JARVIS, catches the remote there and posts each key to `/api/hdmi/key`, which presses it in that
+  Chrome through its DevTools port (9333, on 127.0.0.1 only). MENU changes HDMI input. On the TV's
+  own HDMI source, outside JARVIS, the remote does not reach the page.
 
 The sites it opens keep their own logins, one per way in, and were made for a mouse: on the TV the
 pointer comes back for them, over HDMI Chrome's spatial navigation moves between links.

@@ -14,8 +14,9 @@ gsettings set org.gnome.desktop.screensaver lock-enabled false || true
 # Its own profile: the desktop Chrome stays separate, and the Cinema, Memories and Cassette
 # logins made on the TV survive. Spatial navigation lets the arrows walk the links of the
 # pages opened from here, which were made for a mouse.
+# The DevTools port, on 127.0.0.1 only, is how jarvis-server presses the remote's keys here.
 # shellcheck disable=SC2086
 exec google-chrome --user-data-dir="$HOME/homelab-tv/profile" --ozone-platform=wayland \
 	--kiosk --no-first-run --no-default-browser-check --password-store=basic \
 	--disable-session-crashed-bubble --autoplay-policy=no-user-gesture-required \
-	--enable-spatial-navigation ${TV_CHROME_FLAGS:-} "${TV_URL:-http://localhost:8787/tv/}"
+	--remote-debugging-port=9333 --enable-spatial-navigation ${TV_CHROME_FLAGS:-} "${TV_URL:-http://localhost:8787/tv/}"

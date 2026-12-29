@@ -81,6 +81,13 @@ object WebApps {
         )
     }
 
+    /** The mini PC over HDMI: not a site, but it sits with them. */
+    fun hdmiEntry(ctx: Context): LaunchableApp {
+        val name = ctx.getString(R.string.hdmi_tile)
+        val d: Drawable = BitmapDrawable(ctx.resources, letterTile(ctx, name))
+        return LaunchableApp(name, Apps.HDMI, null, d, Ui.dominantColour(d, 0xFF4DE8F4.toInt()), iconHi = d)
+    }
+
     private const val S = 256
 
     private fun iconTile(icon: Bitmap): Bitmap {
