@@ -21,7 +21,7 @@ services:
     image: prom/prometheus:v3.17.0
     container_name: homelab-prometheus
     labels:
-      homelab.configs-hash: "d9db47ea5ceb"
+      homelab.configs-hash: "008db5308fae"
     restart: unless-stopped
     command:
       - --config.file=/etc/prometheus/prometheus.yml
@@ -450,6 +450,11 @@ configs:
               labels: {service: "Homelab", group: "Siti"}
             - targets: ["https://videogiochi.davideghiotto.it/"]
               labels: {service: "Videogiochi", group: "Siti"}
+            # Scores live in a second container on the web one's network. If only
+            # the web container is recreated the homepage stays up and this 502s
+            # (2026-12-29). Alert: VideogiochiApiDown.
+            - targets: ["https://videogiochi.davideghiotto.it/api/health"]
+              labels: {service: "Classifiche videogiochi", group: "Giochi"}
             - targets: ["https://buriko.davideghiotto.it/"]
               labels: {service: "Buriko", group: "Siti"}
             - targets: ["https://get-riddle.davideghiotto.it/"]
@@ -686,6 +691,14 @@ configs:
                 severity: warning
               annotations:
                 summary: Loki is not answering — logs are not being stored
+
+            - alert: VideogiochiApiDown
+              expr: probe_success{job="blackbox-public",instance="https://videogiochi.davideghiotto.it/api/health"} == 0
+              for: 5m
+              labels:
+                severity: warning
+              annotations:
+                summary: videogiochi leaderboards are not answering — on the box, cd ~/videogiochi && docker compose up -d
 
             - alert: SmartPlugDown
               expr: up{job="smartplug"} == 0
