@@ -146,6 +146,7 @@ class Line:
         WORK.mkdir(parents=True, exist_ok=True)
         self.children = []
         self.pumps = []
+        self.feed = "jarvis_feed"
         self.session = Session()
         self.calling = threading.Lock()
         self.over = threading.Event()
@@ -213,9 +214,10 @@ class Line:
 
     def _pump_in(self):
         """The Dot's microphone, from hassmic-host's pipe into Claude's microphone."""
+        self.feed = f"jarvis_feed_{time.monotonic_ns()}"  # never an earlier call's
         play = subprocess.Popen(
             ["pw-cat", "-p", "--raw", "--rate", str(RATE), "--channels", "1", "--format", "s16",
-             "--latency", "40ms", "-P", "{ node.name=jarvis_feed node.autoconnect=false }", "-"],
+             "--latency", "40ms", "-P", f"{{ node.name={self.feed} node.autoconnect=false }}", "-"],
             stdin=subprocess.PIPE)
         self.pumps.append(play)
         fcntl.fcntl(play.stdin, fcntl.F_SETPIPE_SZ, 4096)
@@ -266,10 +268,10 @@ class Line:
                     if props.get("application.name", "").startswith("PipeWire ALSA [2.") or re.match(
                             r"alsa_(playback|capture)\.\d+\.\d+\.\d+$", str(name)):
                         ours[props.get("media.class")] = number
-            if {"Stream/Output/Audio", "Stream/Input/Audio"} <= ours.keys() and "jarvis_feed" in nodes:
+            if {"Stream/Output/Audio", "Stream/Input/Audio"} <= ours.keys() and self.feed in nodes:
                 run("pw-metadata", str(ours["Stream/Output/Audio"]), "target.object", "jarvis_spk", "Spa:Id")
                 run("pw-metadata", str(ours["Stream/Input/Audio"]), "target.object", "jarvis_mic", "Spa:Id")
-                linked = run("pw-link", "jarvis_feed:output_MONO", "jarvis_mic:input_MONO")
+                linked = run("pw-link", f"{self.feed}:output_MONO", "jarvis_mic:input_MONO")
                 if linked.returncode == 0 or "exists" in linked.stderr:
                     return True
             time.sleep(0.15)
@@ -300,7 +302,8 @@ class Line:
         finally:
             self.session.hang_up()
             for pump in self.pumps:
-                pump.terminate()
+                pump.kill()  # pw-cat waits on its pipe and does not mind SIGTERM
+                pump.wait()
             self.pumps.clear()
             self.calling.release()
             log("call over")
