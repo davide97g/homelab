@@ -95,7 +95,7 @@ final class Remote {
         volumeTask = Task {
             try? await Task.sleep(for: .milliseconds(60))   // only where the finger pauses
             if Task.isCancelled { return }
-            do { try await API.shared.call("/api/remote/volume", ["current": Int(value), "muted": false]) }
+            do { try await API.shared.call("/api/remote/volume", ["current": Int(value)]) }
             catch is CancellationError { return } catch { say(error.localizedDescription) }
             await refresh()
             if !Task.isCancelled { volumeDraft = nil }
@@ -103,7 +103,7 @@ final class Remote {
     }
 
     func nudgeVolume(_ by: Int) {
-        guard isOn, let v = state?.volume else { return }
+        guard let v = state?.volume else { return }
         setVolume(min(Double(v.max), max(0, (volumeDraft ?? Double(v.current)) + Double(by))))
     }
 
@@ -112,6 +112,13 @@ final class Remote {
         state?.volume?.muted.toggle()
         ask("/api/remote/volume", ["muted": !v.muted])
     }
+
+    // MARK: soundbar
+
+    func soundbar(on: Bool) { state?.soundbar?.on = on; ask("/api/remote/soundbar", ["on": on]) }
+    func soundbar(dialogue: Bool) { state?.soundbar?.dialogue = dialogue; ask("/api/remote/soundbar", ["dialogue": dialogue]) }
+    func soundbar(bass: Int) { state?.soundbar?.bass?.current = bass; ask("/api/remote/soundbar", ["bass": bass]) }
+    func soundbar(source: String) { ask("/api/remote/soundbar", ["source": source]) }
 
     // MARK: the rest
 

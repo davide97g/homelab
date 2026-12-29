@@ -75,6 +75,10 @@ actor API {
 
 struct TVState: Decodable, Sendable, Equatable {
     struct Volume: Decodable, Sendable, Equatable { var current: Int; var max: Int; var muted: Bool }
+    struct Soundbar: Decodable, Sendable, Equatable {
+        struct Bass: Decodable, Sendable, Equatable { var current: Int; var min: Int; var max: Int; var step: Int }
+        var signedIn: Bool; var on: Bool?; var dialogue: Bool?; var bass: Bass?; var source: String?
+    }
     struct Ambilight: Decodable, Sendable, Equatable { var on: Bool; var style: String? }
     struct App: Decodable, Sendable, Equatable { var package: String; var name: String? }
     struct Playing: Decodable, Sendable, Equatable {
@@ -83,6 +87,7 @@ struct TVState: Decodable, Sendable, Equatable {
     var on: Bool
     var volume: Volume?
     var ambilight: Ambilight?
+    var soundbar: Soundbar?
     var app: App?
     var nowPlaying: Playing?
     var miniPc: Bool

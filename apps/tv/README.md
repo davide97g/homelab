@@ -316,9 +316,14 @@ fresh connection per key press.
 
 The set's own audio is muted — sound goes to a **Bose Soundbar 500** over HDMI-ARC.
 `VolumeUp`/`VolumeDown`/`Mute` sent to the TV are relayed to the soundbar over CEC,
-exactly as the TV remote does it. The soundbar itself has **no usable network API**:
-it is Bose's Riviera platform, which dropped SoundTouch, and its only open ports are
-AirPlay (7000, would hijack audio) and a read-only diagnostic script server (8091).
+exactly as the TV remote does it. A level set directly (`audio/volume`) stays in the TV.
+
+The soundbar (`192.168.15.101`) also takes commands itself, on the websocket the Bose app uses
+(8082): exact volume, mute, power, input, dialogue mode, bass.
+[`soundbar.js`](jarvis-server/src/soundbar.js) speaks it. Every message needs a token from Bose's
+cloud, so somebody signs in once from Telecomando (Audio e luci, Accedi a Bose, Google works);
+the tokens stay in `bose.json` on the jarvis-data volume and renew themselves. Until then the
+app's volume falls back to the TV's keys.
 
 ### Auto power-on with the TV — not code
 

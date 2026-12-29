@@ -9,6 +9,7 @@ struct ControlsBundle: WidgetBundle {
         PlayPauseControl()
         MuteControl()
         PowerControl()
+        SoundbarControl()
     }
 }
 
@@ -33,6 +34,14 @@ struct PowerControl: ControlWidget {
         StaticControlConfiguration(kind: "it.davideghiotto.telecomando.power") {
             ControlWidgetButton(action: PowerIntent()) { Label("Accendi o spegni TV", systemImage: "power") }
         }.displayName("Accendi o spegni")
+    }
+}
+
+struct SoundbarControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "it.davideghiotto.telecomando.soundbar") {
+            ControlWidgetButton(action: SoundbarPowerIntent()) { Label("Soundbar", systemImage: "hifispeaker.fill") }
+        }.displayName("Accendi o spegni la soundbar")
     }
 }
 

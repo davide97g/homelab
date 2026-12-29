@@ -1,3 +1,4 @@
+import AuthenticationServices
 import SwiftUI
 
 struct AppsScreen: View {
@@ -159,6 +160,7 @@ struct RoomScreen: View {
     var body: some View {
         NavigationStack {
             Form {
+                SoundbarSection()
                 Section("Ambilight") {
                     Toggle("Luci accese", isOn: Binding(get: { remote.state?.ambilight?.on ?? false }, set: { remote.light(on: $0) }))
                     ForEach(looks, id: \.0) { id, name in
@@ -184,7 +186,71 @@ struct RoomScreen: View {
             .foregroundStyle(.white)
             .scrollContentBackground(.hidden)
             .background(Pond(shade: 0.62))
-            .navigationTitle("Luci e timer")
+            .navigationTitle("Audio e luci")
+        }
+    }
+}
+
+struct SoundbarSection: View {
+    @Environment(Remote.self) private var remote
+    @State private var bass: Double?
+    @State private var signingIn = false
+    @Environment(\.webAuthenticationSession) private var web
+
+    var body: some View {
+        Section {
+            if let bar = remote.state?.soundbar, bar.signedIn {
+                Toggle("Accesa", isOn: Binding(get: { bar.on ?? false }, set: { remote.soundbar(on: $0) }))
+                if bar.on == true {
+                    source("Audio della TV", "tv", chosen: bar.source == "TV")
+                    source("Bluetooth", "bluetooth", chosen: bar.source == "BLUETOOTH")
+                    if let on = bar.dialogue {
+                        Toggle("Voci più chiare", isOn: Binding(get: { on }, set: { remote.soundbar(dialogue: $0) }))
+                    }
+                    if let b = bar.bass, b.max > b.min {
+                        LabeledContent("Bassi") {
+                            Slider(value: Binding(get: { bass ?? Double(b.current) }, set: { bass = $0 }),
+                                   in: Double(b.min)...Double(b.max), step: Double(b.step)) { editing in
+                                if !editing, let to = bass { remote.soundbar(bass: Int(to)); bass = nil }
+                            }
+                            .accessibilityLabel("Bassi")
+                        }
+                    }
+                }
+            } else if remote.state?.soundbar?.signedIn == false {
+                Button(signingIn ? "Un attimo…" : "Accedi a Bose") { signIn() }.disabled(signingIn)
+            } else {
+                Text("La soundbar non risponde.").foregroundStyle(.white.opacity(0.8))
+            }
+        } header: { Text("Soundbar") } footer: {
+            if remote.state?.soundbar?.signedIn == false { Text("Una volta sola, con lo stesso account dell’app Bose. Va bene anche Google.") }
+        }
+    }
+
+    private struct Login: Decodable, Sendable { let url: URL; let state: String }
+
+    /// On Bose's own page. What comes back is a one-time code that only the mini PC can use.
+    private func signIn() {
+        signingIn = true
+        Task {
+            defer { signingIn = false }
+            do {
+                let login: Login = try await API.shared.get("/api/remote/soundbar/login")
+                let back = try await web.authenticate(using: login.url, callback: .customScheme("bosemusic"), additionalHeaderFields: [:])
+                let items = URLComponents(url: back, resolvingAgainstBaseURL: false)?.queryItems ?? []
+                guard let code = items.first(where: { $0.name == "code" })?.value else {
+                    return remote.say(items.first { $0.name == "error_description" }?.value ?? "Bose non ha completato l’accesso.")
+                }
+                try await API.shared.call("/api/remote/soundbar/login", ["state": login.state, "code": code], timeout: 40)
+                await remote.refresh()
+            } catch let e as ASWebAuthenticationSessionError where e.code == .canceledLogin {
+            } catch { remote.say(error.localizedDescription) }
+        }
+    }
+
+    private func source(_ name: String, _ id: String, chosen: Bool) -> some View {
+        Button { remote.soundbar(source: id) } label: {
+            HStack { Text(name); Spacer(); if chosen { Image(systemName: "checkmark").fontWeight(.semibold) } }
         }
     }
 }

@@ -34,7 +34,7 @@ struct RootView: View {
             Tab("Telecomando", systemImage: "appletvremote.gen4.fill", value: 0) { RemoteScreen() }
             Tab("App", systemImage: "square.grid.2x2.fill", value: 1) { AppsScreen() }
             Tab("Film", systemImage: "film.fill", value: 2) { FilmsScreen() }
-            Tab("Luci e timer", systemImage: "lightbulb.fill", value: 3) { RoomScreen() }
+            Tab("Audio e luci", systemImage: "hifispeaker.fill", value: 3) { RoomScreen() }
         }
         .tint(Color(red: 0.86, green: 0.98, blue: 0.45))
         .preferredColorScheme(.dark)

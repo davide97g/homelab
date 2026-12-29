@@ -9,7 +9,7 @@ struct PlayPauseIntent: AppIntent {
 
 struct MuteIntent: AppIntent {
     static let title: LocalizedStringResource = "Togli o rimetti l’audio della TV"
-    func perform() async throws -> some IntentResult { try await API.shared.key("Mute"); return .result() }
+    func perform() async throws -> some IntentResult { try await API.shared.call("/api/remote/volume", ["toggleMute": true]); return .result() }
 }
 
 struct VolumeUpIntent: AppIntent {
@@ -20,6 +20,15 @@ struct VolumeUpIntent: AppIntent {
 struct VolumeDownIntent: AppIntent {
     static let title: LocalizedStringResource = "Abbassa il volume della TV"
     func perform() async throws -> some IntentResult { try await API.shared.call("/api/remote/volume", ["delta": -2]); return .result() }
+}
+
+struct SoundbarPowerIntent: AppIntent {
+    static let title: LocalizedStringResource = "Accendi o spegni la soundbar"
+    func perform() async throws -> some IntentResult {
+        let now: TVState = try await API.shared.get("/api/remote")
+        try await API.shared.call("/api/remote/soundbar", ["on": now.soundbar?.on != true])
+        return .result()
+    }
 }
 
 struct PowerIntent: AppIntent {

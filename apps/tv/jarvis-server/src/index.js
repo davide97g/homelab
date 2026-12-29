@@ -10,6 +10,7 @@ import * as tv from './jointspace.js';
 import * as sites from './sites.js';
 import * as quiz from './quiz.js';
 import * as hdmi from './hdmi.js';
+import * as soundbar from './soundbar.js';
 
 const PORT = Number(process.env.PORT || 8787);
 const JELLYFIN_PACKAGE = 'org.jellyfin.androidtv';
@@ -437,7 +438,8 @@ app.get('/api/remote', guard(async () => {
   const quiet = (p) => p.catch(() => null);
   const power = await quiet(tv.powerState());
   const on = power === 'On';
-  const [volume, ambilight, pkg, playing, apps, screen] = await Promise.all([
+  const [bar, tvVolume, ambilight, pkg, playing, apps, screen] = await Promise.all([
+    quiet(soundbar.state()),
     on ? quiet(tv.volume()) : null,
     on ? quiet(tv.ambilight()) : null,
     on ? quiet(tv.currentPackage()) : null,
@@ -445,8 +447,9 @@ app.get('/api/remote', guard(async () => {
     on ? quiet(tv.applications()) : null,
     hdmi.ready(),
   ]);
+  // the sound comes out of the soundbar; the TV's own level is a stand-in until it is signed in
   return {
-    on, volume, ambilight,
+    on, volume: bar?.volume ?? tvVolume, ambilight, soundbar: bar,
     app: pkg ? { package: pkg, name: apps?.find((a) => a.package === pkg)?.name ?? null } : null,
     nowPlaying: playing?.nowPlaying ?? null,
     miniPc: screen,
@@ -456,9 +459,27 @@ app.get('/api/remote', guard(async () => {
 
 app.post('/api/remote/power', guard(async (req) => { await tv.power(req.body.on === true); return { ok: true }; }));
 app.post('/api/remote/volume', guard(async (req) => {
-  const { current, delta, muted } = req.body;
-  const to = Number.isFinite(delta) ? (await tv.volume()).current + delta : current;
-  return { ok: true, volume: await tv.setVolume({ current: to, muted }) };
+  const { current, delta, muted, toggleMute } = req.body;
+  if (await soundbar.signedIn()) {
+    if (toggleMute) await soundbar.toggleMute();
+    else await soundbar.setVolume({ current, delta, muted });
+    return { ok: true };
+  }
+  // Not signed in to Bose: the TV passes its volume keys on over HDMI, but not a level set directly.
+  const now = await tv.volume();
+  if (toggleMute || (typeof muted === 'boolean' && muted !== now.muted)) await tv.sendKey('Mute');
+  const steps = Number.isFinite(delta) ? delta : Number.isFinite(current) ? current - now.current : 0;
+  for (let i = 0; i < Math.min(20, Math.abs(steps)); i++) await tv.sendKey(steps > 0 ? 'VolumeUp' : 'VolumeDown');
+  return { ok: true };
+}));
+app.get('/api/remote/soundbar/login', guard(async () => soundbar.startLogin()));
+app.post('/api/remote/soundbar/login', guard(async (req) => {
+  await soundbar.finishLogin(req.body);
+  return { ok: true, soundbar: await soundbar.state() };
+}));
+app.post('/api/remote/soundbar', guard(async (req) => {
+  await soundbar.set(req.body);
+  return { ok: true, soundbar: await soundbar.state() };
 }));
 app.post('/api/remote/ambilight', guard(async (req) => {
   await tv.setAmbilight(req.body);
