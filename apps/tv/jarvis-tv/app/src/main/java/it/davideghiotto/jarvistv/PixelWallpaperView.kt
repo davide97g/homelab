@@ -9,7 +9,9 @@ import android.view.ViewGroup
 import android.webkit.WebView
 
 /**
- * The desktop wallpaper: a pixel-art castle night, the same code as the browser
+ * Not on screen since 2026-12-29 ([WallpaperView] is back); kept for going back.
+ *
+ * A desktop wallpaper: a pixel-art castle night, the same code as the browser
  * preview (`tv-preview/assets/private/desktop-hp.html`), run in the system WebView
  * from `assets/wallpaper/scene.html`. 480×270 art pixels, scaled ×4 with no smoothing.
  * The scene lives in src/private (git-ignored); without it the desktop is plain night blue.

@@ -12,7 +12,7 @@ const HOME = `http://localhost:${process.env.PORT || 8787}/tv/`;
 const key = (name, vk, text) => ({ key: name, code: name, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, ...(text ? { text } : {}) });
 const KEYS = {
   Up: key('ArrowUp', 38), Down: key('ArrowDown', 40), Left: key('ArrowLeft', 37), Right: key('ArrowRight', 39),
-  Ok: key('Enter', 13, '\r'),
+  Ok: key('Enter', 13, '\r'), Delete: key('Backspace', 8),
   ...Object.fromEntries([...'0123456789'].map((d) => [d, { ...key(d, 48 + Number(d), d), code: `Digit${d}` }])),
 };
 const PLAY_PAUSE = "(()=>{const v=document.querySelector('video,audio');if(v)v.paused?v.play():v.pause()})()";
@@ -80,11 +80,11 @@ async function pressNow(name, repeat) {
 
 // one at a time, in the order they were pressed
 let queue = Promise.resolve();
-export function press(name, repeat = false) {
-  const out = queue.then(() => pressNow(name, repeat));
-  queue = out.catch(() => {});
-  return out;
-}
+const inOrder = (fn) => { const out = queue.then(fn); queue = out.catch(() => {}); return out; };
+export const press = (name, repeat = false) => inOrder(() => pressNow(name, repeat));
+
+/** Type into whatever field has the focus on the page. */
+export const type = (text) => inOrder(async () => { await (await connect()).send('Input.insertText', { text }); });
 
 export async function ready() {
   try { await connect(); return true; } catch { return false; }

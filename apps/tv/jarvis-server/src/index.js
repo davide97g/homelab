@@ -77,7 +77,8 @@ async function start(itemId) {
   if (!session) {
     // Nothing is listening yet. Ask the launcher to open the app, then wait for
     // the session to register before sending anything to it.
-    broadcast({ type: 'launch', package: JELLYFIN_PACKAGE });
+    // the TV opens it itself; the launcher is asked only when that is not paired
+    await tv.openApp(JELLYFIN_PACKAGE).catch(() => broadcast({ type: 'launch', package: JELLYFIN_PACKAGE }));
     session = await jf.waitForSession();
     if (!session) return { error: 'Jellyfin non si è avviato sulla TV in tempo.' };
   }
@@ -421,6 +422,89 @@ app.post('/api/hdmi/key', async (req, res) => {
     res.status(503).json({ error: err.message });
   }
 });
+
+app.post('/api/hdmi/text', guard(async (req) => {
+  await hdmi.type(String(req.body.text ?? '').slice(0, 500));
+  return { ok: true };
+}));
+
+// ── the iPhone app (apps/tv/jarvis-ios) ────────────────────────────────────────
+// One call draws the whole remote. Each part may fail alone: a TV in deep standby
+// answers nothing, and that is simply "off".
+let sleep = null;   // { at, timer }
+
+app.get('/api/remote', guard(async () => {
+  const quiet = (p) => p.catch(() => null);
+  const power = await quiet(tv.powerState());
+  const on = power === 'On';
+  const [volume, ambilight, pkg, playing, apps, screen] = await Promise.all([
+    on ? quiet(tv.volume()) : null,
+    on ? quiet(tv.ambilight()) : null,
+    on ? quiet(tv.currentPackage()) : null,
+    on && jf.configured ? quiet(jf.tvState()) : null,
+    on ? quiet(tv.applications()) : null,
+    hdmi.ready(),
+  ]);
+  return {
+    on, volume, ambilight,
+    app: pkg ? { package: pkg, name: apps?.find((a) => a.package === pkg)?.name ?? null } : null,
+    nowPlaying: playing?.nowPlaying ?? null,
+    miniPc: screen,
+    sleepAt: sleep?.at ?? null,
+  };
+}));
+
+app.post('/api/remote/power', guard(async (req) => { await tv.power(req.body.on === true); return { ok: true }; }));
+app.post('/api/remote/volume', guard(async (req) => {
+  const { current, delta, muted } = req.body;
+  const to = Number.isFinite(delta) ? (await tv.volume()).current + delta : current;
+  return { ok: true, volume: await tv.setVolume({ current: to, muted }) };
+}));
+app.post('/api/remote/ambilight', guard(async (req) => {
+  await tv.setAmbilight(req.body);
+  return { ok: true, ambilight: await tv.ambilight() };
+}));
+
+/** Turn the TV off in so many minutes; 0 forgets it. A restart of this server forgets it too. */
+app.post('/api/remote/sleep', guard(async (req) => {
+  const minutes = Math.min(240, Math.max(0, Number(req.body.minutes) || 0));
+  clearTimeout(sleep?.timer);
+  sleep = minutes === 0 ? null : {
+    at: Date.now() + minutes * 60_000,
+    timer: setTimeout(() => { sleep = null; tv.power(false).catch((e) => console.error('sleep failed:', e.message)); }, minutes * 60_000),
+  };
+  return { ok: true, sleepAt: sleep?.at ?? null };
+}));
+
+app.get('/api/remote/apps', guard(async () => ({
+  apps: (await tv.applications()).map(({ name, package: p }) => ({ name, package: p })),
+  sites: (await sites.list()).map(({ id, name }) => ({ id, name })),
+})));
+app.get('/api/remote/apps/:pkg/icon', async (req, res) => {
+  try {
+    const out = await tv.appIcon(req.params.pkg);
+    res.set('Content-Type', out.type);
+    res.set('Cache-Control', 'public, max-age=604800');
+    res.send(out.body);
+  } catch (err) {
+    res.status(404).send(err.message);
+  }
+});
+
+/** Open an app, a site from the dock, or the mini PC's HDMI input. */
+app.post('/api/remote/open', guard(async (req) => {
+  const { package: pkg, site: id, miniPc } = req.body;
+  if (pkg) { await tv.openApp(String(pkg)); return { ok: true }; }
+  const site = id && await sites.get(String(id));
+  if (!site && !miniPc) throw new Error('niente da aprire');
+  // Sites and the HDMI screen live inside JARVIS: bring it to the front, wait for its socket.
+  await tv.openLauncher();
+  await new Promise((r) => setTimeout(r, 1200));
+  for (let i = 0; tvs.size === 0 && i < 20; i++) await new Promise((r) => setTimeout(r, 300));
+  if (tvs.size === 0) throw new Error('JARVIS non risponde sulla TV');
+  broadcast(site ? { type: 'open_url', id: site.id, name: site.name, url: site.url } : { type: 'launch', package: 'jarvis:hdmi' });
+  return { ok: true };
+}));
 
 // ── quiz night ─────────────────────────────────────────────────────────────────
 // Public under /quiz (Access bypass), gated by each guest's own link. See quiz.js.

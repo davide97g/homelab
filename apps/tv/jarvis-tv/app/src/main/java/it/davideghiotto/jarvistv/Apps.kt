@@ -88,6 +88,7 @@ object Apps {
 
     /** @return false when the package is not installed or has no launchable activity. */
     fun launch(ctx: Context, pkg: String): Boolean {
+        if (pkg == HDMI) { HdmiActivity.open(ctx); return true }   // asked for by the phone
         val pm = ctx.packageManager
         val intent = pm.getLeanbackLaunchIntentForPackage(pkg)
             ?: pm.getLaunchIntentForPackage(pkg)
