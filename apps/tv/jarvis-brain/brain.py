@@ -26,9 +26,13 @@ EFFORT = os.environ.get("BRAIN_EFFORT", "low")
 MCP_URL = os.environ.get("BRAIN_MCP_URL", "http://127.0.0.1:8787/mcp")
 # Home Assistant gives up at 40 s, jarvis-server at 37.
 TURN_TIMEOUT = 34
-IDLE_SECONDS = 10 * 60
+# A call can stay quiet for 10 minutes and still go on.
+IDLE_SECONDS = 12 * 60
 MAX_SESSIONS = 4
 MAX_BODY = 64 * 1024
+# What Claude writes to hang up, and for words that were not meant for it: see the prompt.
+HANG_UP = "[fine]"
+IGNORE = "[ignora]"
 
 PROMPT = """\
 Sei JARVIS, l'assistente di casa di Davide. Rispondi sempre in italiano.
@@ -38,8 +42,16 @@ Le tue risposte vengono lette ad alta voce da uno speaker, quindi:
 - se non sai una cosa, dillo in cinque parole invece di inventarla.
 
 Le domande arrivano da un riconoscimento vocale: se una parola sembra sbagliata,
-interpreta quella più probabile. Chiudi con una domanda solo se ti serve davvero una
-risposta, perché lo speaker resta in ascolto.
+interpreta quella più probabile.
+
+È come una telefonata: dopo ogni tua risposta il microfono resta aperto e Davide può
+continuare a parlare senza richiamarti. Non chiedere se serve altro.
+- Riaggancia solo quando Davide te lo chiede o ti saluta: "ciao", "chiudi", "spegniti",
+  "basta così", "a dopo". Rispondi con un saluto di due parole e scrivi [fine] in fondo.
+  Un semplice "grazie", o un film appena partito, non chiude la chiamata. "Ciao" all'inizio
+  della conversazione è un saluto di apertura, non di chiusura.
+- Il microfono sente anche la TV e altre persone. Se la frase chiaramente non è per te,
+  rispondi solo [ignora], senza usare strumenti.
 
 Hai strumenti per comandare davvero la TV e Jellyfin e per leggere lo stato del
 homelab. Usali invece di descrivere cosa faresti, poi conferma in una frase. Di' che
@@ -185,7 +197,8 @@ def answer(body):
             raise
         session.used = time.monotonic()
         print(f"answered in {session.used - started:.1f} s", flush=True)
-        return reply
+        spoken = "" if IGNORE in reply else reply.replace(HANG_UP, "").strip()
+        return {"answer": spoken, "listen": HANG_UP not in reply}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -208,7 +221,7 @@ class Handler(BaseHTTPRequestHandler):
         if not 0 < size <= MAX_BODY:
             return self.send(413, {"error": "bad size"})
         try:
-            self.send(200, {"answer": answer(json.loads(self.rfile.read(size)))})
+            self.send(200, answer(json.loads(self.rfile.read(size))))
         except ValueError as err:
             self.send(400, {"error": str(err)})
         except Exception as err:

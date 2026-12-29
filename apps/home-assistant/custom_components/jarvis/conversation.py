@@ -70,21 +70,38 @@ class JarvisAgent(conversation.ConversationEntity, conversation.AbstractConversa
             and c.content
         ][-HISTORY_TURNS:]
 
+        satellite = user_input.satellite_id
+        calls = self.entry.runtime_data
+        # Reopening the microphone starts a new Home Assistant conversation each time; the
+        # call keeps the one it began with, so JARVIS remembers all of it.
+        conversation_id = calls.conversation_id(satellite) or chat_log.conversation_id
+
         try:
             async with async_get_clientsession(self.hass).post(
                 f"{self._url}/api/converse",
                 json={
                     "text": user_input.text,
                     "history": history,
-                    "conversation": chat_log.conversation_id,
+                    "conversation": conversation_id,
                 },
                 timeout=TIMEOUT,
             ) as resp:
                 resp.raise_for_status()
-                answer = (await resp.json()).get("answer") or "Fatto."
+                reply = await resp.json()
+                answer = reply.get("answer") or ""
+                listen = bool(reply.get("listen"))
         except (aiohttp.ClientError, TimeoutError, ValueError) as err:
             LOGGER.error("jarvis-server did not answer: %s", err)
             answer = "Scusa, JARVIS non risponde."
+            # One failed answer does not end a call.
+            listen = calls.conversation_id(satellite) is not None
+
+        if satellite:
+            listen = await calls.async_turn(
+                satellite, conversation_id, heard=bool(answer), listen=listen
+            )
+        else:
+            listen = False
 
         chat_log.async_add_assistant_content_without_tools(
             conversation.AssistantContent(agent_id=user_input.agent_id, content=answer)
@@ -94,6 +111,6 @@ class JarvisAgent(conversation.ConversationEntity, conversation.AbstractConversa
         return conversation.ConversationResult(
             response=response,
             conversation_id=chat_log.conversation_id,
-            # a question back means the speaker should keep listening
-            continue_conversation=answer.rstrip().endswith("?"),
+            # Like a phone call: see call.py.
+            continue_conversation=listen,
         )

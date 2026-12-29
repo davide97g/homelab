@@ -9,15 +9,20 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
+from .call import Calls
+
 PLATFORMS = [Platform.CONVERSATION]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up JARVIS from a config entry."""
+    entry.runtime_data = Calls(hass)
+    await entry.runtime_data.async_setup()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
+    await entry.runtime_data.async_end_all()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

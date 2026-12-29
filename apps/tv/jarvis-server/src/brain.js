@@ -12,5 +12,5 @@ export async function answer({ text, context, history = [], conversation }) {
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`brain ${res.status}: ${body.error ?? 'no detail'}`);
-  return body.answer;
+  return body; // { answer, listen }: listen is false when the conversation is over
 }

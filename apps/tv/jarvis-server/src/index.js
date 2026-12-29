@@ -172,7 +172,7 @@ app.post('/api/ask', upload.single('audio'), async (req, res) => {
 
     broadcast({ type: 'transcript', text: question });
 
-    const reply = await answer({ text: question, context: await currentContext(), conversation: 'phone' });
+    const { answer: reply } = await answer({ text: question, context: await currentContext(), conversation: 'phone' });
 
     broadcast({ type: 'say', text: reply, lang: 'it-IT' });
     res.json({ question, answer: reply });
@@ -205,7 +205,7 @@ app.post('/api/converse', async (req, res) => {
       .map(asTurn).filter(Boolean).slice(-8);
     console.log('converse:', text);
     const conversation = String(req.body.conversation || 'voice');
-    res.json({ answer: await answer({ text, context: await currentContext(), history, conversation }) });
+    res.json(await answer({ text, context: await currentContext(), history, conversation }));
   } catch (err) {
     console.error('converse failed:', err);
     res.status(500).json({ error: String(err.message || err) });

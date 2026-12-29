@@ -20,6 +20,11 @@ its limits.
 
 - **A session per conversation.** Home Assistant's `conversation_id` picks the process, so
   "metti il secondo" knows what was listed before. Ten idle minutes end it.
+- **Like a phone call.** After the wake word the microphone stays open until Davide says
+  goodbye (`[fine]` in Claude's answer) or 10 minutes pass without a word for JARVIS. Home
+  Assistant ends a run after 15 s of silence; `custom_components/jarvis/call.py` opens it
+  again, with the wake sound off for the length of the call. What the TV says meanwhile is
+  transcribed and sent to Claude too, which answers `[ignora]`: nothing is spoken.
 - **Five tools and nothing else:** `play_media`, `search_media`, `control_playback`,
   `tv_key`, `homelab_status`. Claude Code's own tools (shell, files, web) are off
   (`--tools ""`) and user settings are not loaded. Anyone in the room, or the TV itself, can

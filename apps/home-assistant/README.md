@@ -18,7 +18,7 @@ Your own voice assistant, local except for the model: Claude, through
 | `wyoming-tts` | `127.0.0.1:10200` | Piper `it_IT-paola-medium` |
 | [`custom_components/jarvis`](custom_components/jarvis) | mounted read-only into `/config` | conversation agent: posts each turn and the 8 before it to jarvis-server `/api/converse` |
 
-The reply ends with a question mark ⇒ the satellite keeps listening for the answer.
+The satellite keeps listening after each reply, until you say goodbye or 10 minutes pass.
 
 ## Reaching it
 
