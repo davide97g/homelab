@@ -33,6 +33,9 @@ deploy. Logs: `journalctl --user -u jarvis-brain -f`.
 A new tool is an entry in `TOOLS` in `apps/tv/jarvis-server/src/mcp.js` and a function in
 `HANDLERS` in `src/index.js`. Restart the brain after deploying it.
 
+A change to `custom_components/jarvis` needs `docker restart homeassistant` after the deploy:
+Dokploy replaces the checkout, and the running container keeps the old mount, now empty.
+
 ## Wake word
 
 | Engine (the Dot's settings page, Wake word › Engine) | "Jarvis"? | Trade-off |
