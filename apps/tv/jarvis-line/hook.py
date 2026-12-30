@@ -4,7 +4,8 @@
 prompt: adds the time to every request, and the last calls to the first one of each call.
         The voice that answers knows nothing of earlier calls; it asks the session, which
         finds them here.
-stop:   Claude finished something and nobody is on the line: the Echo Dot says it.
+stop:   Claude finished something and nobody is on the line: the Echo Dot says it. During a
+        call it is left in "unsaid" for line.py, in case the call ends before the voice tells it.
 """
 
 import json
@@ -61,8 +62,15 @@ def spoken(text):
 
 def on_stop(event):
     text = spoken(str(event.get("last_assistant_message") or ""))
-    if not text or "[muto]" in text or (STATE / "live").exists():
+    if not text or "[muto]" in text:
         return
+    if (STATE / "live").exists():
+        (STATE / "unsaid").write_text(text)
+        return
+    say(text)
+
+
+def say(text):
     recent = calls(time.time(), 1, 30)  # still awake: do not keep it for the morning
     brain("/notices/add", {"text": text, "then": "call" if text.rstrip().endswith("?") else None, "wait": not recent})
 

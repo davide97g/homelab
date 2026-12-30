@@ -73,6 +73,14 @@ class SettingsTest(unittest.TestCase):
             self.assertEqual(self.read(text), line.SETTINGS)
 
 
+class MessageTest(unittest.TestCase):
+    def test_never_carries_the_question(self):
+        text = line.message("In Prova il titolo è cambiato. Il controllo è passato. Lo pubblico?")
+        self.assertIn("Il controllo è passato.", text)
+        self.assertNotIn("pubblic", text)
+        self.assertNotIn("pubblic", line.message("Lo pubblico?"))
+
+
 class HookTest(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
@@ -111,6 +119,7 @@ class HookTest(unittest.TestCase):
         with mock.patch.object(hook, "brain") as brain:
             (hook.STATE / "live").write_text("1")
             hook.on_stop({"last_assistant_message": "Fatto."})
+            self.assertEqual((hook.STATE / "unsaid").read_text(), "Fatto.")
             (hook.STATE / "live").unlink()
             hook.on_stop({"last_assistant_message": "[muto] aspetto l'altro"})
             hook.on_stop({})

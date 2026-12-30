@@ -92,19 +92,21 @@ class Line:
 
         return self.hass.bus.async_listen(EVENT_STATE_CHANGED, changed)
 
-    async def call(self, satellite: str) -> None:
-        """Drop in on Claude, if it can answer."""
+    async def call(self, satellite: str) -> bool:
+        """Drop in on Claude, if it can answer. Returns whether the call was placed."""
         action = self._action(satellite)
         if action is None:
-            return
+            return False
         try:
             async with async_get_clientsession(self.hass).get(READY, timeout=TIMEOUT) as resp:
                 if resp.status != 200:
-                    return
+                    return False
         except (aiohttp.ClientError, TimeoutError):
-            return
+            return False
         LOGGER.info("Calling Claude from %s", satellite)
         try:
             await self.hass.services.async_call("esphome", action, {"target": PEER}, blocking=True)
         except HomeAssistantError as err:
             LOGGER.warning("The call from %s did not start: %s", satellite, err)
+            return False
+        return True

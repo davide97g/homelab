@@ -156,6 +156,16 @@ def speech(text, path):
                 return
 
 
+def message(text):
+    """News for the voice on the call, spoken into its microphone: it knows nothing of the
+    session, and this is the only way in. Speech recognition loses question marks, and "lo
+    pubblico" would then sound like a yes from Davide. So no question of the session's goes
+    in here: the voice is told to ask one itself."""
+    news = " ".join(s for s in re.split(r"(?<=[.!?])\s+", text) if not s.endswith("?")) or "un lavoro aspetta una risposta."
+    return (f"Messaggio automatico del sistema. Non è Davide che parla, e non è una richiesta. Di' a Davide questo: "
+            f"{news[:350]} Poi chiedi a Davide se vuole andare avanti, e aspetta la sua risposta.")
+
+
 def remember(began, words):
     """Leaves the call for the next ones: at once with its first words, then with a real title."""
     if not any(who == "User" for who, _ in words):
@@ -289,6 +299,7 @@ class Line:
         self.over = threading.Event()
         self.live = False
         self.words = []  # of this call: (who, words)
+        self.message = None  # sound for Claude's microphone, in place of the room's
         self.loud = 0.0  # when the Dot last heard a voice
         self.host = None
         self.keypad = fifo(STATE / "keypad")
@@ -366,6 +377,8 @@ class Line:
                 while play.poll() is None and not self.over.is_set():
                     try:
                         sound = os.read(self.from_dot, 4096)
+                        if self.message:  # the room waits
+                            sound, self.message = self.message[:len(sound)], self.message[len(sound):]
                         play.stdin.write(sound)
                         play.stdin.flush()
                         samples = array.array("h", sound[:len(sound) // 2 * 2])
@@ -425,9 +438,11 @@ class Line:
             return
         began, at = time.monotonic(), time.time()
         self.words = []
+        (STATE / "unsaid").unlink(missing_ok=True)
         (STATE / "live").write_text(str(at))
         try:
             self.over.clear()
+            self.message = None
             self._drain(self.from_dot)
             self._drain(self.to_dot)
             self.nodes()  # back, if something stopped them
@@ -453,7 +468,17 @@ class Line:
             (STATE / "live").unlink(missing_ok=True)
             log("call over")
             time.sleep(1)  # its last words are written now
-            self.words += self.session.said()
+            last = self.session.said()
+            self.words += last
+            if any(who == "Claude" for who, _ in last):
+                self._told()
+            if (STATE / "unsaid").exists():
+                log("finished during the call, said after it")
+                try:
+                    hook.say((STATE / "unsaid").read_text())
+                except OSError as err:
+                    log("not said:", err)
+                (STATE / "unsaid").unlink(missing_ok=True)
             threading.Thread(target=remember, args=(at, self.words), daemon=True).start()
             self.calling.release()
 
@@ -465,12 +490,26 @@ class Line:
 
     def _notices(self, quiet):
         """What would be said on the Dot now: a timer, a finished job. Its own voice is busy."""
-        while not self.over.wait(2):
+        while not self.over.wait(1):
             try:
                 found = brain("/notices")["notices"]
                 if not found or self.session.state()[0]:
                     continue
                 sound = STATE / "notice.wav"
+                if found[0].get("then") == "call":
+                    speech(message(found[0]["text"]), sound)
+                    with wave.open(str(sound)) as f:
+                        pcm, rate = array.array("h", f.readframes(f.getnframes())), f.getframerate()
+                    self.message = array.array("h", (
+                        pcm[int(i * rate / RATE)] for i in range(int(len(pcm) * RATE / rate)))).tobytes()
+                    while self.message and not self.over.wait(0.2):
+                        quiet().answered("?", time.monotonic())
+                    if self.message:
+                        self.message = None
+                        return  # hung up before the end: it is still to be told
+                    brain("/notices/told", {"id": found[0]["id"]})
+                    log("gave Claude the news")
+                    continue
                 speech(found[0]["text"], sound)
                 quiet().answered(found[0]["text"], time.monotonic())
                 subprocess.run(["pw-cat", "-p", "--target", "jarvis_spk", str(sound)], timeout=90)
@@ -481,6 +520,15 @@ class Line:
             except (OSError, ValueError, subprocess.SubprocessError) as err:
                 log("no notices:", err)
                 self.over.wait(20)
+
+    @staticmethod
+    def _told():
+        """Claude spoke: what it finished before that sentence began has been said."""
+        try:
+            if time.time() - (STATE / "unsaid").stat().st_mtime > 4:
+                (STATE / "unsaid").unlink()
+        except FileNotFoundError:
+            pass
 
     def _watch(self):
         quiet = Quiet(time.monotonic())
@@ -499,6 +547,7 @@ class Line:
                         leaving = now + 6
                 else:
                     quiet.answered(words, now)
+                    self._told()
                     if leaving:
                         leaving = now + 1.5  # its goodbye is on the way out
             speaking, working = self.session.state()
@@ -555,6 +604,7 @@ class Line:
 
 
 if __name__ == "__main__":
+    import hook  # it uses this file too
     line = Line()
     signal.signal(signal.SIGTERM, line.stop)
     signal.signal(signal.SIGINT, line.stop)

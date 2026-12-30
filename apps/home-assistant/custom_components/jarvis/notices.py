@@ -1,10 +1,12 @@
 """Says out loud what jarvis-brain has to report: timers, alerts, downloads, finished work.
 
-A notice says what comes after it: nothing, a call with Claude for the answer ("call"), or,
+A notice says what comes after it: nothing, a call in which Claude itself says it and hears
+the answer ("call": jarvis-line hands it over and marks it as told), or,
 for the brain's own jobs, listening through the usual pipeline (no "then" at all).
 """
 
 from datetime import datetime, timedelta
+from time import monotonic
 
 import aiohttp
 
@@ -19,6 +21,9 @@ from .const import LOGGER
 # apps/tv/jarvis-brain, on this box: both use the host's network.
 BRAIN = "http://127.0.0.1:18790"
 EVERY = timedelta(seconds=2)
+CALLING = "Davide, ho una cosa da dirti. Ti passo Claude."
+# How long a call gets to tell its notice before it is simply said.
+CALL_SECONDS = 90
 TIMEOUT = aiohttp.ClientTimeout(total=4)
 
 
@@ -26,6 +31,7 @@ def async_setup_notices(hass: HomeAssistant, calls: Calls) -> CALLBACK_TYPE:
     """Look for notices every few seconds."""
     http = async_get_clientsession(hass)
     busy = False
+    called: dict[str, float] = {}
 
     def speaker() -> str | None:
         """A satellite in a call first, else one that is doing nothing."""
@@ -47,11 +53,27 @@ def async_setup_notices(hass: HomeAssistant, calls: Calls) -> CALLBACK_TYPE:
                 notices = (await resp.json())["notices"]
             if not notices:
                 return
+            if calls.line and calls.line.busy(satellite):
+                return  # on a call with Claude: jarvis-line says it
+            notice = next(
+                (n for n in notices if monotonic() - called.get(n["id"], -CALL_SECONDS) >= CALL_SECONDS),
+                None,
+            )
+            if notice is None:
+                return
             if calls.line:
-                if calls.line.busy(satellite):
-                    return  # on a call with Claude: say it afterwards
                 calls.line.hold()
-            notice = notices[0]
+            if calls.line and notice.get("then") == "call" and notice["id"] not in called:
+                called[notice["id"]] = monotonic()
+                await hass.services.async_call(
+                    "assist_satellite",
+                    "announce",
+                    {"entity_id": satellite, "message": CALLING},
+                    blocking=True,
+                )
+                calls.line.hold()
+                if await calls.line.call(satellite):
+                    return
             listen = "then" not in notice
             await hass.services.async_call(
                 "assist_satellite",
@@ -68,8 +90,6 @@ def async_setup_notices(hass: HomeAssistant, calls: Calls) -> CALLBACK_TYPE:
                 f"{BRAIN}/notices/told", json={"id": notice["id"]}, timeout=TIMEOUT
             ) as resp:
                 resp.raise_for_status()
-            if calls.line and notice.get("then") == "call":
-                await calls.line.call(satellite)
         except (aiohttp.ClientError, TimeoutError, ValueError) as err:
             LOGGER.debug("No notices from the brain: %s", err)
         except HomeAssistantError as err:
