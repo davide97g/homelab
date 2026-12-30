@@ -21,6 +21,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import diagnose
 import home
 from jobs import TOOLS, Jobs
 
@@ -271,10 +272,10 @@ class Handler(BaseHTTPRequestHandler):
         session = None
         if self.headers.get("Origin"):
             return self.send(403, {"error": "not for web pages"})
-        if self.path.startswith("/mcp/") and self.path != "/mcp/home":
+        if self.path.startswith("/mcp/") and self.path not in ("/mcp/home", "/mcp/diagnose"):
             token = self.path.removeprefix("/mcp/")
             session = next((s for s in list(sessions.values()) if secrets.compare_digest(s.token, token)), None)
-        if not (session or self.path in ("/ask", "/notices/told", "/notices/add", "/brief", "/timers", "/morning", "/morning/told", "/settings", "/mcp/home")) or self.headers.get_content_type() != "application/json":
+        if not (session or self.path in ("/ask", "/notices/told", "/notices/add", "/brief", "/timers", "/morning", "/morning/told", "/settings", "/mcp/home", "/mcp/diagnose")) or self.headers.get_content_type() != "application/json":
             return self.send(404, {"error": "not found"})
         size = int(self.headers.get("Content-Length") or 0)
         if not 0 < size <= MAX_BODY:
@@ -285,6 +286,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.mcp(TOOLS, lambda name, args: jobs.call(name, args, session.heard), body)
             if self.path == "/mcp/home":
                 return self.mcp(home.TOOLS, house.call, body)
+            if self.path == "/mcp/diagnose":
+                return self.mcp(diagnose.TOOLS, diagnose.call, body)
             if self.path == "/brief":
                 return self.send(200, house.brief(str(body.get("words") or "")))
             if self.path == "/timers":
@@ -321,4 +324,5 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     threading.Thread(target=reap, daemon=True).start()
     threading.Thread(target=house.run, daemon=True).start()
+    threading.Thread(target=diagnose.Diagnoser().run, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

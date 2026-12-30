@@ -35,6 +35,9 @@ services:
     extra_hosts:
       # node_exporter runs on the host network, so reach it via the bridge gateway.
       - host.docker.internal:host-gateway
+    ports:
+      # Loopback only, for jarvis-brain, which looks into alerts.
+      - "127.0.0.1:9090:9090"
     volumes:
       - prometheus-data:/prometheus
     configs:
@@ -392,7 +395,7 @@ services:
     image: prom/alertmanager:v0.35.1
     container_name: homelab-alertmanager
     labels:
-      homelab.configs-hash: "bbb4a6064bf1"
+      homelab.configs-hash: "7f87076b6b1f"
     mem_limit: 256m
     restart: unless-stopped
     command:
@@ -1246,6 +1249,11 @@ configs:
             group_wait: 0s
             group_interval: 1m
             repeat_interval: 5m
+          # What jarvis-brain found out about an alert (apps/tv/jarvis-brain/diagnose.py).
+          - matchers: [alertname="Diagnosis"]
+            receiver: telegram-diagnosis
+            group_by: [alertname, about, at]
+            group_wait: 0s
           - matchers: [severity="critical"]
             receiver: telegram
             group_wait: 10s
@@ -1309,6 +1317,20 @@ configs:
           telegram_configs:
             - <<: *telegram
               disable_notifications: true
+        # The alert already rang.
+        - name: telegram-diagnosis
+          telegram_configs:
+            - <<: *telegram
+              disable_notifications: true
+              send_resolved: false
+              message: |-
+                {{ range .Alerts.Firing }}🔎 <b>{{ .Annotations.title }}</b>
+                {{ .Annotations.summary }}
+
+                <b>Fix:</b> {{ .Annotations.fix }}{{ if .Annotations.run }}
+                <code>{{ .Annotations.run }}</code>{{ end }}
+                <i>Sure: {{ .Annotations.sure }}</i>
+                {{ end }}
 
   # No dollar signs in here either, except nginx's own, doubled.
   traefik_metrics_conf:

@@ -9,7 +9,7 @@ if [ "$HOST" != local ]; then
   exit
 fi
 mkdir -p ~/ops/jarvis-brain ~/.config/systemd/user
-install -m 0644 brain.py jobs.py home.py ~/ops/jarvis-brain/
+install -m 0644 brain.py jobs.py home.py diagnose.py ~/ops/jarvis-brain/
 install -m 0644 jarvis-brain.service ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable -q jarvis-brain

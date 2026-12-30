@@ -584,6 +584,9 @@ the consequences quiet (NAS down hides its backups, deploys and sites). A messag
 refuses to start without them. They are the same bot and chat Jellyseerr uses (`davide_jelly_bot`,
 the **Jellyfin** group, see `docs/media-pipeline.md`), so alerts land next to the media news. The rules are also under Grafana → Alerting → Prometheus rules.
 
+A minute or two later a silent 🔎 message says why: [`jarvis-brain`](../tv/jarvis-brain) looks into the
+alert with read-only lookups and posts what it found back through Alertmanager, as `Diagnosis`.
+
 `RunawayContainer`, `RunawayProcess`, `ContainerRestartLoop` and `OutOfMemoryKill` catch what nobody
 meant to leave running. The process one needs `units.prom`, from
 [`hosts/debian/host-metrics`](../../hosts/debian/host-metrics).
