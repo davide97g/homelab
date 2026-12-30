@@ -115,6 +115,18 @@ superuser_for() {
   echo "${u:-postgres}"
 }
 
+# Make sure an image is on the box, retrying: a registry's rate limit ("toomanyrequests")
+# during `docker run` once aborted the whole drill with most targets untested (2026-12-23).
+pull_image() {
+  local image=$1 delay
+  docker image inspect "$image" >/dev/null 2>&1 && return 0
+  for delay in 15 30 60 120 0; do
+    docker pull -q "$image" >/dev/null && return 0
+    [ "$delay" -eq 0 ] || { echo "pull of $image failed, again in ${delay}s" >&2; sleep "$delay"; }
+  done
+  return 1
+}
+
 # Start a throwaway server, feed it the dump. $1 target name, $2 image, $3
 # superuser, $4 gzip'd dump, $5 database to load it into (postgres for a
 # pg_dumpall, which creates its own), $6 optional sed expression for the dump.
@@ -123,6 +135,11 @@ superuser_for() {
 restore_into() {
   local target=$1 image=$2 user=$3 dump=$4 db=$5 filter=${6:-} c="drill-$1"
   docker rm -fv "$c" >/dev/null 2>&1 || true
+  # Fails this target only: the caller finds no rows and the error below, and goes on.
+  if ! pull_image "$image"; then
+    echo "psql: error: could not pull $image" >"$WORK/$target.err"
+    return 0
+  fi
   docker run -d --name "$c" --label homelab.restore-drill \
     -e POSTGRES_PASSWORD=drill -e POSTGRES_USER="$user" -e POSTGRES_DB="$db" \
     "$image" >/dev/null

@@ -41,3 +41,6 @@ Alerts: `RestoreDrillFailed` (with the failing targets in `homelab_restore_drill
   *as* that role, which fail on a cluster whose superuser is `postgres`.
 - Immich v3 dumps only its own database (`pg_dump --clean`), not the cluster: it has to be loaded
   into `immich`, or every table lands in `postgres` and the check finds nothing.
+- `docker run` pulls a missing image once and gives up. On 2026-12-23 a registry rate limit
+  (`toomanyrequests`) aborted the run before the NAS targets. Images are now pulled first, with
+  retries over about four minutes, and a pull that still fails marks only its own target.
