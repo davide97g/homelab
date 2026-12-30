@@ -115,6 +115,11 @@ often, but a search and a `.torrent` download tie the home IP to a release in th
   carry that tag: searches and `.torrent` downloads reach Nyaa and TPB from the VPN exit. Radarr and
   Sonarr only ever talk to Prowlarr, so they need nothing. A new indexer needs the `vpn` tag, or it
   searches from the home IP.
+- **Cassette's downloader uses the same proxy** (since 2026-12-16). Its compose project joins
+  `mediarr-uvnh8c_mediarr` as an external network and points yt-dlp at `gluetun:8888`, because
+  YouTube flagged the home line as a bot. So the kill switch and a gluetun restart stop Cassette
+  downloads too (they fail, never fall back to the home IP), and that stack cannot start without
+  this network. Details in the cassette repo's CLAUDE.md, "The downloader image".
 - **The router's NAT table stops mattering.** Every peer connection is inside one WireGuard flow,
   so the FRITZ!Box tracks one session, not one per peer. The low `ConnectionSpeed=5` can go up.
 - **After gluetun restarts**, qBittorrent is stuck in the old namespace with only loopback. Its
