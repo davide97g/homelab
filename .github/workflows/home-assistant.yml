@@ -23,7 +23,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Integration parses
         run: python3 -m py_compile apps/home-assistant/custom_components/jarvis/*.py
       - name: Integration JSON parses
