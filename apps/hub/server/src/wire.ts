@@ -882,3 +882,32 @@ export type NasSyncSnapshot = {
   nasFree: string | null;
   error?: string;
 };
+
+/** The Echo Dot and the chain behind it, from echo.prom on the box
+ *  (hosts/debian/echo-metrics). States, times and counts only: what is said on
+ *  a call never reaches the hub. */
+export type EchoPartId = "dot" | "homeassistant" | "line" | "brain" | "stt" | "tts";
+
+export type EchoStatus = {
+  /** When the box last checked, or null when it never reported. */
+  checkedAt: string | null;
+  /** The last check is too old to believe; parts are then all null. */
+  stale: boolean;
+  parts: Record<EchoPartId, boolean | null>;
+  inCall: boolean;
+  callsToday: number | null;
+  lastCall: { endedAt: string; duration: string | null } | null;
+  /** Timers and reminders waiting to ring. */
+  reminders: number | null;
+  /** The live settings, formatted. Missing ones are left out. */
+  settings: {
+    quiet?: string;
+    question?: string;
+    work?: string;
+    historyCalls?: string;
+    historyMinutes?: string;
+    night?: string;
+  };
+  /** Home network addresses: they open at home or over Tailscale. */
+  links: { homeAssistant: string; dot: string };
+};

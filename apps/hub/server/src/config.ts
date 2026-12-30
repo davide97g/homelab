@@ -192,6 +192,13 @@ export const config = {
     cinemaHost: process.env.TOPO_CINEMA_HOST ?? "cinema.davideghiotto.it",
   },
 
+  /** Where the Echo page sends a browser. Home network addresses: neither is on
+   *  the tunnel, on purpose. */
+  echo: {
+    homeAssistant: (process.env.HOME_ASSISTANT_PUBLIC_URL ?? "http://debian.local:8123").replace(/\/+$/, ""),
+    dot: (process.env.ECHO_DOT_URL ?? "http://192.168.15.167:28931").replace(/\/+$/, ""),
+  },
+
   links: {
     grafana: publicUrl("GRAFANA_PUBLIC_URL", 3001),
     dokploy: publicUrl("DOKPLOY_PUBLIC_URL", 3000),

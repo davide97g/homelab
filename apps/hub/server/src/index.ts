@@ -10,6 +10,7 @@ import { catalog as actionCatalog } from "./actions/registry.js";
 import { checkBearer, checkPassword, cookieHeader, issue, readCookie, verify } from "./auth.js";
 import { checks } from "./collect/checks.js";
 import { containers } from "./collect/containers.js";
+import { echoStatus } from "./collect/echo.js";
 import { dnsSnapshot, startDnsWatcher } from "./dns/failover.js";
 import { nasSyncSnapshot } from "./nas-sync.js";
 import { nasDetail } from "./collect/nas.js";
@@ -214,6 +215,12 @@ app.get("/api/dns", async (c) => c.json(await dnsSnapshot()));
 app.get("/api/nas-sync", async (c) => {
   c.header("Cache-Control", "no-store");
   return c.json(await nasSyncSnapshot());
+});
+
+/** The Echo Dot and what it depends on, from the file a timer on the box writes. */
+app.get("/api/echo", async (c) => {
+  c.header("Cache-Control", "no-store");
+  return c.json(await echoStatus());
 });
 
 /** Every container on both machines. Docker's list for the mini PC -- which is

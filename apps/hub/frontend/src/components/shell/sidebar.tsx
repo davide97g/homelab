@@ -12,6 +12,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ScrollText,
+  Speaker,
   Waypoints,
   Wrench,
 } from "lucide-react";
@@ -43,6 +44,7 @@ export const ROUTES = [
   { to: "/containers", icon: Boxes, label: "Containers", group: "services" },
   { to: "/logs", icon: ScrollText, label: "Logs", group: "services" },
   { to: "/media", icon: Clapperboard, label: "Media pipeline", group: "services" },
+  { to: "/echo", icon: Speaker, label: "Echo Dot", group: "services" },
   { to: "/models", icon: BrainCircuit, label: "Open models", group: "services" },
   { to: "/actions", icon: Wrench, label: "Actions", group: "control" },
 ] as const satisfies readonly { to: string; icon: LucideIcon; label: string; group: Group }[];

@@ -8,6 +8,7 @@ import { OverviewPage } from "@/pages/overview";
 // before the overview can draw.
 const ActionsPage = lazy(() => import("@/pages/actions").then((m) => ({ default: m.ActionsPage })));
 const ContainersPage = lazy(() => import("@/pages/containers").then((m) => ({ default: m.ContainersPage })));
+const EchoPage = lazy(() => import("@/pages/echo").then((m) => ({ default: m.EchoPage })));
 const LogsPage = lazy(() => import("@/pages/logs").then((m) => ({ default: m.LogsPage })));
 const MediaPage = lazy(() => import("@/pages/media").then((m) => ({ default: m.MediaPage })));
 const MetricsTabs = lazy(() => import("@/pages/metrics").then((m) => ({ default: m.MetricsTabs })));
@@ -36,6 +37,8 @@ export const PAGES: { path: string; element: (data: Summary) => React.ReactNode 
   { path: "/nas", element: () => <NasPage /> },
   // The open-weight archive on the NAS, and what each model would need to run.
   { path: "/models", element: () => <ModelsPage /> },
+  // The voice assistant in the living room: its state, what to say, every link.
+  { path: "/echo", element: () => <EchoPage /> },
   { path: "/actions", element: () => <ActionsPage /> },
 
   // Old addresses, from before the sections were folded together. Kept so

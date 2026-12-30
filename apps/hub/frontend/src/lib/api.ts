@@ -5,6 +5,7 @@ import type {
   CatalogEntry,
   ContainersResponse,
   DnsSnapshot,
+  EchoStatus,
   LogOptions,
   LogsResponse,
   MediaPipeline,
@@ -195,6 +196,11 @@ export function fetchContainers(signal?: AbortSignal): Promise<ContainersRespons
 /** The house's DNS path: AdGuard's last probe and where the FRITZ!Box points. */
 export function fetchDns(signal?: AbortSignal): Promise<DnsSnapshot> {
   return fetch("/api/dns", { ...same, signal }).then((r) => json<DnsSnapshot>(r));
+}
+
+/** The Echo Dot and the chain behind it. */
+export function fetchEcho(signal?: AbortSignal): Promise<EchoStatus> {
+  return fetch("/api/echo", { ...same, signal }).then((r) => json<EchoStatus>(r));
 }
 
 export function fetchNasSync(signal?: AbortSignal): Promise<NasSyncSnapshot> {
