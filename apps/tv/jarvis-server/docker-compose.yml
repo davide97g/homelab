@@ -1,7 +1,10 @@
+# mem_limit: about twice the highest use seen in the 14 days to 2026-12-30, so a leak
+# restarts one container instead of eating the box.
 services:
   jarvis:
     build: .
     container_name: jarvis
+    mem_limit: 512m
     restart: unless-stopped
     # Host networking, for two reasons that both matter: the mDNS advert the TV
     # discovers has to reach the LAN, and the TCP service probes have to see the

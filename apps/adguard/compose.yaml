@@ -7,10 +7,13 @@
 # DOCKER-USER allowlist (hosts/debian/firewall) keeps it to the LAN and the trusted
 # tailnet devices. The FRITZ!Box never forwards 53 from the Internet: an open resolver
 # would be used for DDoS amplification.
+# mem_limit: about twice the highest use seen in the 14 days to 2026-12-30, so a leak
+# restarts one container instead of eating the box.
 services:
   adguard:
     image: adguard/adguardhome:v1.0.3
     container_name: adguard
+    mem_limit: 768m
     restart: unless-stopped
     ports:
       - "53:53/udp"
