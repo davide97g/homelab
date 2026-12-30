@@ -1,0 +1,39 @@
+name: memories
+
+# The NAS deploy loop waits for this to pass (hosts/debian/ci-gate) before it ships
+# apps/memories. The iOS and TV apps are built by hand.
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/memories/**
+      - "!apps/memories/ios/**"
+      - "!apps/memories/tv/**"
+      - .github/workflows/memories.yml
+  pull_request:
+    paths:
+      - apps/memories/**
+      - "!apps/memories/ios/**"
+      - "!apps/memories/tv/**"
+      - .github/workflows/memories.yml
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+        working-directory: apps/memories/web
+      - run: bun run lint
+        working-directory: apps/memories/web
+      - run: bun run build
+        working-directory: apps/memories/web
+      - name: Python compiles, on the version it runs on
+        run: |
+          image=$(grep -m1 -o 'python:.*' apps/memories/compose.yaml)
+          docker run --rm -v "$PWD/apps/memories:/src:ro" -e PYTHONPYCACHEPREFIX=/tmp "$image" \
+            python -W error -m py_compile /src/search/search.py /src/upload-relay/relay.py

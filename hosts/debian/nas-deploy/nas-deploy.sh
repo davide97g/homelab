@@ -209,6 +209,10 @@ for app in "${APPS[@]}"; do
   # A failed app keeps its old sha and is not rebuilt every 5 minutes at the
   # same commit: it is tried again when main moves. NasDeployFailed pages meanwhile.
   [ "$(cat "$STATE/apps/$app.failed" 2>/dev/null)" = "$HEAD_SHA" ] && { failed=1; continue; }
+  # Wait for the app's checks on GitHub; hold it if they failed. nas-agents has none of its own.
+  if [ "$app" != nas-agents ]; then
+    python3 "$HOME/ops/ci-gate/ci-gate.py" "$app" "$REPO" "$HEAD_SHA" "$(src_of "$app")" || continue
+  fi
   deploy "$app" || failed=1
 done
 date +%s >"$STATE/last-check"

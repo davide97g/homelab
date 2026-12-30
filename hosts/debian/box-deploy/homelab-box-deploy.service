@@ -1,0 +1,8 @@
+[Unit]
+Description=Install what changed on main for the services outside Docker
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/ops/box-deploy/box-deploy.sh
+TimeoutStartSec=15min

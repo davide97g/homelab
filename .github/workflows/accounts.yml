@@ -1,0 +1,59 @@
+name: accounts
+
+# The sign-in for every app. The NAS deploy loop waits for this to pass
+# (hosts/debian/ci-gate) before it ships apps/accounts.
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/accounts/**
+      - .github/workflows/accounts.yml
+  pull_request:
+    paths:
+      - apps/accounts/**
+      - .github/workflows/accounts.yml
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/accounts
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: accounts
+          POSTGRES_DB: accounts
+          POSTGRES_PASSWORD: ci
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U accounts" --health-interval 2s --health-timeout 5s --health-retries 20
+    env:
+      # Throwaway values for a server that lives as long as this job.
+      NODE_ENV: development
+      PORT: "3190"
+      DATABASE_URL: postgres://accounts:ci@localhost:5432/accounts
+      APP_URL: http://localhost:3190
+      TRUSTED_ORIGINS: http://localhost:5190
+      ADMIN_EMAILS: admin@test.local
+      DEV_OTP: "123456"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run build
+      # Sign-in, invites, the TV's device flow, the broker, disabling a user.
+      - name: End to end
+        run: |
+          export BETTER_AUTH_SECRET="$(openssl rand -base64 32)" BROKER_KEY="$(openssl rand -base64 32)"
+          cd server
+          bun src/db/migrate.ts
+          bun src/server.ts > /tmp/server.log 2>&1 &
+          for _ in $(seq 30); do curl -fs http://localhost:3190/api/health > /dev/null && break; sleep 1; done
+          ACCOUNTS_URL=http://localhost:3190 OTP=123456 ADMIN=admin@test.local bun scripts/smoke.ts || { tail -40 /tmp/server.log; exit 1; }
+      - name: Image builds
+        run: docker build -q .
