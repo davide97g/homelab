@@ -344,7 +344,7 @@ export function Sound({ control, onChanged }: { control: EchoControl; onChanged:
             ]}
           />
         </Row>
-        <Row label="Do not disturb" note="Refuses calls that come in">
+        <Row label="Do not disturb" note="No spoken alerts, no incoming calls">
           <Segmented
             label="Do not disturb"
             value={String(value("do_not_disturb"))}
