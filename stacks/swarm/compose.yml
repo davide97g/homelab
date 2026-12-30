@@ -10,7 +10,7 @@
 # is still the rollback.
 services:
   swarm-build:
-    image: node:22-alpine
+    image: node:26-alpine
     container_name: swarm-build
     restart: "no"
     # The host user, and the uid qBittorrent runs as, so the files land with the
@@ -34,6 +34,9 @@ services:
         rm -rf node_modules frontend/node_modules frontend/dist .env
         # A pnpm on PATH, not just `corepack pnpm`: the root build script calls
         # pnpm itself. Pinned to 10, the version CI checks with.
+        # Node stopped shipping corepack in 25; no root here, so it goes under /tmp.
+        npm install --prefix /tmp/tools corepack
+        export PATH=/tmp/tools/node_modules/.bin:$$PATH
         mkdir -p /tmp/bin && corepack enable --install-directory /tmp/bin pnpm
         export PATH=/tmp/bin:$$PATH
         corepack prepare pnpm@10 --activate
