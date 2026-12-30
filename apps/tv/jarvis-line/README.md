@@ -37,7 +37,7 @@ sense keeps its default.
 ## Operating it
 
 ```sh
-./install.sh                                  # from the Mac; restarts the line, ends a call
+./install.sh                                  # from the Mac, to skip the wait after a push; ends a call
 journalctl --user -u jarvis-line -f           # on the box
 touch ~/.local/state/jarvis-line/off          # no voice calls: back to the simpler assistant
 tmux attach -t jarvis-line                    # look at the session; leave with ctrl-b d

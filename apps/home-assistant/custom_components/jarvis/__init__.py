@@ -9,7 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
-from .api import TodoView
+from .api import TodoView, WeatherView
 from .call import Calls
 from .line import Line
 from .notices import async_setup_notices
@@ -24,6 +24,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     line = entry.runtime_data.line = Line(hass)
     entry.async_on_unload(line.async_start())
     hass.http.register_view(TodoView())
+    hass.http.register_view(WeatherView())
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(async_setup_notices(hass, entry.runtime_data))
     return True

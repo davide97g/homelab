@@ -12,6 +12,20 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
 SERVICES = ("get_items", "add_item", "remove_item")
+WEATHER = "weather.home"
+
+
+def _from_here(request: web.Request) -> bool:
+    """A JSON request from a program on this box."""
+    # The connection's own address: a forwarded one is only a header. No Origin: not a web page.
+    peer = request.transport.get_extra_info("peername") if request.transport else None
+    return bool(
+        peer
+        and peer[0] in ("127.0.0.1", "::1", "::ffff:127.0.0.1")
+        and "Origin" not in request.headers
+        and "X-Forwarded-For" not in request.headers
+        and request.content_type == "application/json"
+    )
 
 
 class TodoView(HomeAssistantView):
@@ -23,15 +37,7 @@ class TodoView(HomeAssistantView):
 
     async def post(self, request: web.Request) -> web.Response:
         """Run one of the three services."""
-        # The connection's own address: a forwarded one is only a header. No Origin: not a web page.
-        peer = request.transport.get_extra_info("peername") if request.transport else None
-        if (
-            not peer
-            or peer[0] not in ("127.0.0.1", "::1", "::ffff:127.0.0.1")
-            or "Origin" in request.headers
-            or "X-Forwarded-For" in request.headers
-            or request.content_type != "application/json"
-        ):
+        if not _from_here(request):
             return self.json_message("Not from here", HTTPStatus.FORBIDDEN)
         hass: HomeAssistant = request.app["hass"]
         body = await request.json()
@@ -50,3 +56,31 @@ class TodoView(HomeAssistantView):
         except (HomeAssistantError, ValueError) as err:
             return self.json_message(str(err), HTTPStatus.BAD_REQUEST)
         return self.json(found[entity_id] if asks else {})
+
+
+class WeatherView(HomeAssistantView):
+    """POST {}: today's forecast, for the morning briefing."""
+
+    url = "/api/jarvis/weather"
+    name = "api:jarvis:weather"
+    requires_auth = False
+
+    async def post(self, request: web.Request) -> web.Response:
+        """Ask the weather entity for its daily forecast."""
+        if not _from_here(request):
+            return self.json_message("Not from here", HTTPStatus.FORBIDDEN)
+        hass: HomeAssistant = request.app["hass"]
+        try:
+            found = await hass.services.async_call(
+                "weather",
+                "get_forecasts",
+                {"entity_id": WEATHER, "type": "daily"},
+                blocking=True,
+                return_response=True,
+            )
+            today = found[WEATHER]["forecast"][0]
+        except (HomeAssistantError, ValueError, KeyError, IndexError) as err:
+            return self.json_message(str(err), HTTPStatus.BAD_REQUEST)
+        return self.json(
+            {"today": {k: today.get(k) for k in ("datetime", "condition", "temperature", "templow")}}
+        )

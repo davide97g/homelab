@@ -46,6 +46,10 @@ def on_prompt():
     if not call or not briefed.exists() or briefed.read_text() != call:
         text += brief(now)
         briefed.write_text(call)
+    morning = STATE / "morning"
+    if morning.exists():  # said in this call by another voice: he may ask about it
+        text += "\nIl briefing del mattino, già detto a voce a Davide: " + morning.read_text()
+        morning.unlink()
     print(text)
 
 

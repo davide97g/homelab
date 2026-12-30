@@ -52,6 +52,11 @@ its limits.
   the last 5 of the last 60 minutes (`history_calls`, `history_minutes` in `settings.json`),
   through `jarvis-line/hook.py`. The voice on the call knows nothing by itself: it asks the
   session, so "tornando a quella cosa di prima" takes a few seconds more.
+- **The first call of the morning opens with a briefing** (05:00 to 12:00, once a day): date,
+  weather, today's reminders, what came in overnight, the state of the server, the shopping
+  list. It waits for the room to be quiet; who asks something first is answered first. "Basta"
+  cuts it short. A source that does not answer is left out. The hours are `morning` in the
+  brain's `home.json`; the text is `Home.morning` in `home.py`.
 - **It calls back.** What Claude finishes after a call is over is said on the Dot; if it ends
   in a question ("Lo pubblico?") the Dot opens a call. The news is spoken into the voice's
   microphone, marked as automatic and without the question itself: speech recognition loses

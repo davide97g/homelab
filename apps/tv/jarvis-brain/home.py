@@ -18,6 +18,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -34,6 +35,8 @@ SETTINGS = {
     # Alerts, downloads and finished work wait for the morning. Timers and reminders do not.
     "night": ["23:00", "08:00"],
     "climate_hosts": [],
+    # The first call between these hours opens with the briefing. Two equal times: never.
+    "morning": ["05:00", "12:00"],
 }
 
 # Alertmanager's summaries are written for a terminal. None: Telegram is enough.
@@ -49,11 +52,13 @@ ALERTS = {
     "LokiDown": "I log del server non vengono più salvati.",
     "VideogiochiApiDown": "Le classifiche dei videogiochi non rispondono.",
     "SmartPlugDown": "La presa che misura i consumi del server non risponde.",
-    "CPUHot": "Il processore del mini PC scalda troppo.",
+    "CPUHot": "Il mini PC è sotto sforzo e molto caldo da più di mezz'ora.",
+    "CoolingWeak": "Il mini PC è caldo anche se lavora poco. Controlla ventola e polvere.",
     "NasDown": "Il NAS non risponde da dieci minuti.",
     "NasPoolFillingUp": "Il NAS è pieno al novanta per cento.",
     "NasRaidDegraded": "Attenzione: nel NAS manca un disco del RAID.",
-    "NasDiskHot": "Il NAS scalda troppo.",
+    "NasCpuHot": "Il NAS è molto caldo da più di mezz'ora.",
+    "DiskHot": "Un disco è troppo caldo da più di mezz'ora.",
     "DiskSmartFailing": "Attenzione: un disco si sta rompendo. Controlla i backup.",
     "DiskSectorsReallocated": "Un disco comincia ad avere settori rovinati.",
     "HostMetricsMissing": "Mancano le misure del mini PC.",
@@ -65,10 +70,20 @@ ALERTS = {
     "RestoreDrillFailed": "La prova di ripristino dei backup è fallita.",
     "RestoreDrillStale": "La prova di ripristino dei backup non gira da otto giorni.",
     "NasDeployFailed": "Un'app sul NAS non si è aggiornata.",
+    "BoxDeployFailed": "Un aggiornamento sul mini PC non è riuscito. È tornata la versione di prima.",
+    "BoxScriptsDrift": None,
+    "BoxDeployLoopStale": "Gli aggiornamenti del mini PC sono fermi.",
     "NasDeployLoopStale": "Gli aggiornamenti delle app sul NAS sono fermi.",
     "PublicSiteDown": "Il sito {service} non risponde.",
 }
 
+DAYS = ("lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica")
+MONTHS = ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre",
+          "novembre", "dicembre")
+SKY = {"clear-night": "sereno", "cloudy": "nuvoloso", "exceptional": "tempo insolito", "fog": "nebbia",
+       "hail": "grandine", "lightning": "temporali", "lightning-rainy": "temporali", "partlycloudy": "poco nuvoloso",
+       "pouring": "pioggia forte", "rainy": "pioggia", "snowy": "neve", "snowy-rainy": "neve e pioggia",
+       "sunny": "sole", "windy": "vento", "windy-variant": "vento e nuvole"}
 MODES = {"auto": "1", "deumidifica": "2", "freddo": "3", "caldo": "4", "ventola": "6"}
 
 
@@ -166,6 +181,17 @@ def is_night(night, now):
     return start <= at or at < end if start > end else start <= at < end
 
 
+def _firing():
+    """{alert: what to say about it}, without the ones Telegram is enough for."""
+    firing = {}
+    for alert in fetch(f"{ALERTMANAGER}/api/v2/alerts?active=true&silenced=false&inhibited=false", timeout=4):
+        labels = alert["labels"]
+        text = ALERTS.get(labels["alertname"], "C'è un avviso nuovo dal server: guarda Telegram.")
+        if text:
+            firing[alert["fingerprint"]] = text.format_map({"service": "", **labels})
+    return firing
+
+
 class Home:
     def __init__(self):
         self.lock = threading.RLock()
@@ -215,6 +241,74 @@ class Home:
         with self.lock:
             self.data["notices"] = [n for n in self.data["notices"] if n["id"] != notice]
             self._save()
+
+    # --- the morning briefing
+
+    def morning(self):
+        """What the first call of the morning opens with, or None. It counts as given only
+        after morning_told: a call that ends at once does not use it up."""
+        now = datetime.now()
+        with self.lock:
+            start, end = self.data["settings"]["morning"]
+            if not start <= now.strftime("%H:%M") < end or self.data.get("briefed") == str(now.date()):
+                return {"text": None, "ids": []}
+            # What waited for the end of the night. Questions keep their own call.
+            waiting = [n for n in self.data["notices"] if n.get("until", 0) > time.time() and n["then"] != "call"]
+        with ThreadPoolExecutor(4) as pool:
+            parts = [pool.submit(self._try, part) for part in (self._weather, self._today, self._groceries)]
+            health = pool.submit(self._try, self._health, [n["text"] for n in waiting])
+            found = [p.result() for p in parts]
+            health = health.result()
+        lines = [f"Buongiorno Davide. È {DAYS[now.weekday()]} {now.day} {MONTHS[now.month - 1]}.", *found[:2]]
+        if waiting:
+            lines += ["Stanotte:", *(n["text"] for n in waiting)]
+        lines += [health, found[2]]
+        return {"text": " ".join(line for line in lines if line), "ids": [n["id"] for n in waiting]}
+
+    def morning_told(self, ids):
+        with self.lock:
+            self.data["briefed"] = str(datetime.now().date())
+            self.data["notices"] = [n for n in self.data["notices"] if n["id"] not in ids]
+            self._save()
+
+    @staticmethod
+    def _try(part, *args):
+        """A source that does not answer is left out, never guessed."""
+        try:
+            return part(*args)
+        except Exception as err:
+            print(f"briefing without {part.__name__}: {err!r}", flush=True)
+            return None
+
+    @staticmethod
+    def _weather():
+        today = fetch(f"{HOME_ASSISTANT}/api/jarvis/weather", {}, timeout=4)["today"]
+        text = f"Oggi {SKY.get(today['condition'], today['condition'])}"
+        if today.get("templow") is not None:
+            return f"{text}, tra {round(today['templow'])} e {round(today['temperature'])} gradi."
+        return f"{text}, massima {round(today['temperature'])} gradi."
+
+    def _today(self):
+        midnight = datetime.combine(datetime.now().date() + timedelta(days=1), datetime.min.time()).timestamp()
+        with self.lock:
+            rows = sorted((r["at"], r["name"]) for r in self.data["reminders"].values()
+                          if not r["timer"] and r["at"] < midnight)
+        said = [f"alle {datetime.fromtimestamp(at).strftime('%H:%M')}, {name}" for at, name in rows[:4]]
+        return f"Promemoria di oggi: {'; '.join(said)}." if said else None
+
+    def _groceries(self):
+        items = fetch(f"{HOME_ASSISTANT}/api/jarvis/todo",
+                      {"service": "get_items", "entity_id": LIST, "data": {}}, timeout=4)["items"]
+        count = sum(i["status"] == "needs_action" for i in items)
+        return f"Nella lista della spesa {'c’è una cosa' if count == 1 else f'ci sono {count} cose'}." if count else None
+
+    @staticmethod
+    def _health(said):
+        texts = dict.fromkeys(_firing().values())
+        new = [t for t in texts if t not in said][:3]
+        if new:
+            return "Sul server: " + " ".join(new)
+        return None if texts else "Nessun problema sul server."
 
     # --- tools
 
@@ -449,12 +543,7 @@ class Home:
                 self._save()
 
     def alerts(self):
-        firing = {}
-        for alert in fetch(f"{ALERTMANAGER}/api/v2/alerts?active=true&silenced=false&inhibited=false"):
-            labels = alert["labels"]
-            text = ALERTS.get(labels["alertname"], "C'è un avviso nuovo dal server: guarda Telegram.")
-            if text:
-                firing[alert["fingerprint"]] = text.format_map({"service": "", **labels})
+        firing = _firing()
         with self.lock:
             known = self.data["alerts"]
             if known is not None:  # the first look only learns what is already there

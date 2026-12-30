@@ -106,6 +106,54 @@ class HomeTest(unittest.TestCase):
                 self.home.downloads()
         self.assertEqual(self.said(), ["Sono arrivati 2 episodi di Monster."])
 
+    def morning(self, hour, alerts=(), fetch=None):
+        def answers(url, body=None, headers=None, timeout=10):
+            if "weather" in url:
+                return {"today": {"condition": "rainy", "temperature": 8.6, "templow": 2.2}}
+            if "todo" in url:
+                return {"items": [{"summary": "latte", "status": "needs_action"}]}
+            return [{"fingerprint": a, "labels": {"alertname": a}} for a in alerts]
+
+        class At(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return cls.combine(datetime.now().date(), datetime.min.time()).replace(hour=hour)
+        with mock.patch.object(home, "fetch", side_effect=fetch or answers), mock.patch.object(home, "datetime", At):
+            return self.home.morning()
+
+    def test_briefing_once_in_the_morning_only(self):
+        for hour in (3, 12, 20):
+            self.assertIsNone(self.morning(hour)["text"], hour)
+        text = self.morning(8)["text"]
+        for words in ("Buongiorno Davide.", "Oggi pioggia, tra 2 e 9 gradi.", "Nessun problema sul server.", "una cosa"):
+            self.assertIn(words, text)
+        self.assertTrue(self.morning(8)["text"])  # the call ended before it was said
+        self.home.morning_told([])
+        self.assertIsNone(self.morning(8)["text"])
+
+    def test_briefing_takes_the_news_of_the_night_but_not_questions(self):
+        self.home.data["settings"]["night"] = ["00:00", "24:00"]
+        self.home.say("È arrivato Dune.")
+        self.home.say("Lo pubblico?", then="call")
+        found = self.morning(7)
+        self.assertIn("Stanotte: È arrivato Dune.", found["text"])
+        self.assertNotIn("pubblico", found["text"])
+        self.home.morning_told(found["ids"])
+        self.assertEqual([n["text"] for n in self.home.data["notices"]], ["Lo pubblico?"])
+
+    def test_briefing_says_a_problem_once(self):
+        self.home.say(home.ALERTS["BackupFailed"])
+        text = self.morning(8, ["BackupFailed", "NasDown", "Watchdog"])["text"]
+        self.assertEqual(text.count(home.ALERTS["BackupFailed"]), 1)
+        self.assertIn(home.ALERTS["NasDown"], text)
+        self.assertNotIn("Nessun problema", text)
+
+    def test_briefing_never_guesses(self):
+        text = self.morning(8, fetch=OSError("down"))["text"]
+        self.assertIn("Buongiorno", text)
+        self.assertNotIn("Nessun problema", text)
+        self.assertNotIn("gradi", text)
+
     def test_climate(self):
         asked = []
 
