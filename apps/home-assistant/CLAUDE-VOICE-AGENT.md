@@ -108,14 +108,27 @@ Dokploy replaces the checkout, and the running container keeps the old mount, no
 
 ## Wake word
 
-In use: **microWakeWord, "Hey Jarvis"**. Home Assistant's own wake word selector shows none;
-ignore it, the choice is on the Dot's page.
+In use: **microWakeWord, "Hey Jarvis"**, since 2026-12-30 as the official plugin (it replaced the
+built-in engine, which a later release removes). Threshold 0.97 over 5 steps, the model's default.
 
 | Engine (the Dot's settings page, Wake word › Engine) | "Jarvis"? | Trade-off |
 |---|---|---|
 | Amazon's (default) | no: Alexa, Echo, Computer, Amazon, Ziggy | hears best |
-| microWakeWord, built in | "Hey Jarvis" | on the Dot; deprecated, hears much worse |
+| microWakeWord, plugin | "Hey Jarvis" | on the Dot; trained on English accents |
 | Home Assistant's | any openWakeWord model | needs `wyoming-openwakeword`; the microphone streams to HA all the time |
+
+Measured on 2026-12-30, with 81 synthetic clips of Italian voices (clean, far, over a film) and 14 h of film sound:
+
+| Engine and threshold | Italian voices heard | False wakes in 14 h |
+|---|---|---|
+| microWakeWord 0.97 | 7% | 0 |
+| microWakeWord 0.80 | 10% | 10 |
+| microWakeWord 0.50 | 15% | 23 |
+| openWakeWord `hey_jarvis` 0.5 | 18% | 4 |
+| openWakeWord `hey_jarvis` 0.2 | 45% | 54 |
+
+US English voices score 0.99 on the first one, so the accent is the limit and the threshold is not worth touching.
+Synthetic voices are harsher than a real one; the way out is a model trained on Italian voices.
 
 ## Not there
 
