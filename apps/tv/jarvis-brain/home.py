@@ -99,7 +99,7 @@ TOOLS = [
           gradi={"type": "number", "description": "Da 10 a 32."},
           modo={"type": "string", "enum": list(MODES)}),
     _tool("trova_scena", "Trova il minuto di una scena in un film o episodio della libreria leggendone i sottotitoli, "
-          "e se chiesto la mette sulla TV. Usa questo e non internet. Ci mette circa dieci secondi.",
+          "e se chiesto la mette sulla TV. Usa questo e non internet. Ci mette circa dieci secondi, fino a un minuto la prima volta per un film grande.",
           ("titolo", "scena"),
           titolo="Il titolo, es. \"Spider-Man Brand New Day\".",
           scena="Cosa succede nella scena, con i nomi dei personaggi e le frasi che Davide ricorda.",
@@ -334,7 +334,7 @@ class Home:
     # --- a scene, from the subtitles
 
     def scene(self, args):
-        film = fetch(f"{SERVER}/api/subtitles?" + urllib.parse.urlencode({"q": args["titolo"]}), timeout=30)
+        film = fetch(f"{SERVER}/api/subtitles?" + urllib.parse.urlencode({"q": args["titolo"]}), timeout=90)
         if film.get("error"):
             raise Refused(film["error"])
         lines = cues(film["srt"])

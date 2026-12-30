@@ -133,10 +133,16 @@ export async function subtitles(itemId) {
     .filter((s) => ['ita', 'eng', 'it', 'en', 'und', undefined, null].includes(s.Language))
     .slice(0, 6);
   const texts = await Promise.all(streams.map(async (s) => {
-    const res = await fetch(`${BASE}/Videos/${itemId}/${source.Id}/Subtitles/${s.Index}/Stream.srt`, {
-      headers: auth, signal: AbortSignal.timeout(25_000),
-    });
-    return res.ok ? res.text() : '';
+    // The first time, Jellyfin reads the whole file to get them out: slow for a big one.
+    try {
+      const res = await fetch(`${BASE}/Videos/${itemId}/${source.Id}/Subtitles/${s.Index}/Stream.srt`, {
+        headers: auth, signal: AbortSignal.timeout(80_000),
+      });
+      return res.ok ? await res.text() : '';
+    } catch (err) {
+      console.error(`subtitles ${s.Index} of ${itemId}:`, err.message);
+      return '';
+    }
   }));
   return {
     srt: texts.reduce((a, b) => (b.length > a.length ? b : a), ''),
