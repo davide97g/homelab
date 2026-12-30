@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Homelab di Davide</title>
-    <meta name="description" content="Un mini PC e un NAS che tengono i nostri film, le foto e la musica. Cosa fanno e come ci si arriva, spiegato app per app." />
+    <meta name="description" content="Un mini PC e un NAS che tengono i nostri film, le foto e la musica, e un Echo Dot sbloccato che parla con Claude. Spiegato app per app." />
     <meta name="theme-color" content="#f5f5f7" />
     <meta name="color-scheme" content="light" />
     <link rel="canonical" href="https://homelab.davideghiotto.it/" />
@@ -14,8 +14,8 @@
     <meta property="og:description" content="Un mini PC e un NAS che tengono i nostri film, le foto e la musica." />
     <meta property="og:url" content="https://homelab.davideghiotto.it/" />
     <link rel="preload" href="./assets/fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./assets/site.css?v=3" />
-    <script src="./assets/site.js?v=3" defer></script>
+    <link rel="stylesheet" href="./assets/site.css?v=4" />
+    <script src="./assets/site.js?v=4" defer></script>
   </head>
   <body>
     <svg class="sprite" aria-hidden="true">
@@ -37,6 +37,7 @@
       <a class="brand" href="#top">homelab</a>
       <nav aria-label="Sezioni">
         <a href="#casa">Il mini PC e il NAS</a>
+        <a href="#jarvis">Jarvis</a>
         <a href="#app">Le app</a>
         <a class="nav-cta" href="#contatti">Scrivimi</a>
       </nav>
@@ -172,6 +173,48 @@
             </div>
           </article>
         </div>
+      </section>
+
+      <!-- JARVIS: the one dark panel of the page. The ring is drawn by site.js, 12 LEDs as on the real one. -->
+      <section id="jarvis" class="section">
+        <article class="jarvis">
+          <div class="jarvis-head reveal">
+            <p class="jarvis-name">Echo Dot, sbloccato</p>
+            <h2>Jarvis, finalmente.</h2>
+            <p class="lead">Un Echo Dot di Amazon con dentro un altro software. Dico «Hey Jarvis» e al posto di Alexa risponde Claude.</p>
+          </div>
+
+          <div class="jarvis-stage reveal">
+            <svg class="dot" data-dot viewBox="0 0 200 200" role="img" aria-label="Un Echo Dot visto dall'alto, con l'anello di luce arcobaleno acceso">
+              <defs>
+                <radialGradient id="dot-top" cx="42%" cy="34%" r="75%"><stop offset="0" stop-color="#48484a" /><stop offset="1" stop-color="#1c1c1e" /></radialGradient>
+                <pattern id="dot-fabric" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#2c2c2e" /><circle cx="2" cy="2" r="1" fill="#48484a" /></pattern>
+              </defs>
+              <circle cx="100" cy="100" r="92" fill="url(#dot-fabric)" />
+              <circle cx="100" cy="100" r="81" fill="#0a0a0b" />
+              <g class="dot-glow"></g>
+              <g class="dot-ring"></g>
+              <circle cx="100" cy="100" r="73" fill="url(#dot-top)" />
+              <g class="dot-keys"><path d="M100 47v14M93 54h14M93 146h14M49 105l10-10" /><circle cx="146" cy="100" r="5" /><circle cx="54" cy="100" r="7.5" /></g>
+            </svg>
+
+            <div class="call">
+              <p class="call-cmd"><span>claude</span> /voice call</p>
+              <ol class="call-talk">
+                <li class="me">Hey Jarvis, metti la scena in cui Hulk sbatte Loki per terra.</li>
+                <li>Eccola, parte sulla TV.</li>
+                <li class="me">E fra dieci minuti ricordami la pasta.</li>
+                <li>Va bene, timer da dieci minuti.</li>
+              </ol>
+            </div>
+          </div>
+
+          <ul class="jarvis-points reveal">
+            <li><b>È una telefonata</b>Sotto c'è la chiamata vocale di Claude Code. Parliamo finché serve, poi riattacca da solo.</li>
+            <li><b>Sa cosa succede in casa</b>Film, timer, lista della spesa, climatizzatori. Se un server ha un problema, me lo dice lui.</li>
+            <li><b>Lavora ai miei progetti</b>Gli chiedo una modifica a un sito, lui la scrive. La pubblica solo dopo il mio sì.</li>
+          </ul>
+        </article>
       </section>
 
       <!-- APPS -->
@@ -315,7 +358,7 @@
         <div class="bento">
           <article class="cell cell--wide c-jarvis reveal">
             <svg class="cell-ico"><use href="#i-microphone" /></svg>
-            <h3>Jarvis, sulla TV del salotto</h3>
+            <h3>Jarvis è anche sulla TV</h3>
             <p>Gli fai una domanda dal telefono e la TV risponde a voce. Le luci Ambilight si accendono mentre parla.</p>
           </article>
           <article class="cell c-ai reveal">

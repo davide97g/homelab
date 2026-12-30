@@ -1,4 +1,5 @@
-// Small, calm motion: reveal on scroll, step-through flows, the sign-in demo. Nothing else.
+// Small, calm motion: reveal on scroll, step-through flows, the sign-in demo,
+// the Echo Dot's ring. Nothing else.
 (() => {
   const root = document.documentElement;
   root.classList.add("js");
@@ -48,6 +49,23 @@
       paint(Math.min(i, steps.length - 1));
     });
   });
+
+  // The Echo Dot's ring: 12 LEDs, the rainbow going round as on the real one.
+  const dot = document.querySelector("[data-dot]");
+  if (dot) {
+    const at = (step, r) => {
+      const a = ((step - 0.5) / 12) * 2 * Math.PI - Math.PI / 2;
+      return `${(100 + r * Math.cos(a)).toFixed(2)} ${(100 + r * Math.sin(a)).toFixed(2)}`;
+    };
+    const arcs = (r) => Array.from({ length: 12 }, (_, i) => `<path d="M${at(i, r)}A${r} ${r} 0 0 1 ${at(i + 1, r)}"/>`).join("");
+    dot.querySelector(".dot-ring").innerHTML = arcs(78);
+    dot.querySelector(".dot-glow").innerHTML = arcs(82);
+    const leds = [...dot.querySelectorAll(".dot-ring path, .dot-glow path")];
+    const paint = (turn) => leds.forEach((led, i) => (led.style.stroke = `hsl(${((((i % 12) / 12 - turn) % 1) + 1) * 360} 100% 55%)`));
+    let step = 0;
+    paint(0);
+    if (!still) whileVisible(dot, 66, () => paint((step = (step + 1) % 48) / 48));
+  }
 
   // Accounts: type the email, fill the code, open the apps.
   const acc = document.querySelector("[data-acc]");
