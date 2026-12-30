@@ -94,6 +94,11 @@ deploy() {
   else
     rm -f "$STATE/apps/$app.failed"
     echo "$app: now at ${SHA:0:12}"
+    # A file its install.sh does not know: say so once (BoxScriptsDrift), do not reinstall for ever.
+    if [ -n "$(differs "$app")" ]; then
+      echo "$app: install.sh left out $(differs "$app" | tr '\n' ' ')" >&2
+      git -C "$REPO" rev-parse "$SHA:$(src_of "$app")" >"$STATE/apps/$app.failed"
+    fi
   fi
   rm -rf "$STATE/replaced/$app" "$out"; mkdir -p "$STATE/replaced"; mv "$old" "$STATE/replaced/$app"
   echo "$code" >"$STATE/apps/$app.code"
@@ -119,7 +124,10 @@ failed=0
 for app in "${APPS[@]}"; do
   [ -z "$(differs "$app")" ] && continue
   # Not tried again until its folder changes.
-  if [ "$(cat "$STATE/apps/$app.failed" 2>/dev/null)" = "$(git -C "$REPO" rev-parse "$SHA:$(src_of "$app")")" ]; then failed=1; continue; fi
+  if [ "$(cat "$STATE/apps/$app.failed" 2>/dev/null)" = "$(git -C "$REPO" rev-parse "$SHA:$(src_of "$app")")" ]; then
+    [ "$(cat "$STATE/apps/$app.code")" = 0 ] || failed=1
+    continue
+  fi
   python3 "$HOME/ops/ci-gate/ci-gate.py" box "$REPO" "$SHA" "$(src_of "$app")" || continue
   if busy "$app"; then echo "$app: busy, next time"; continue; fi
   deploy "$app" 9>&- || failed=1
