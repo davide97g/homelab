@@ -6,7 +6,9 @@ After=pipewire.service wireplumber.service
 ExecStart=/usr/bin/python3 %h/ops/jarvis-line/line.py
 Restart=always
 RestartSec=5
-MemoryMax=8G
+# gh and bun are there, for Claude
+Environment=PATH=%h/.local/bin:%h/.bun/bin:/usr/local/bin:/usr/bin:/bin
+MemoryMax=12G
 
 [Install]
 WantedBy=default.target

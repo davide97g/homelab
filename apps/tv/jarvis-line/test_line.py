@@ -1,10 +1,16 @@
 """When a call ends on its own: python3 -m unittest test_line"""
 
+import contextlib
+import io
 import json
+import re
 import tempfile
+import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
+import hook
 import line
 
 WAITS = {"quiet_seconds": 30, "question_seconds": 120, "work_seconds": 600}
@@ -65,6 +71,52 @@ class SettingsTest(unittest.TestCase):
     def test_nonsense_keeps_the_defaults(self):
         for text in ("", "[]", "{", json.dumps({"quiet_seconds": 0, "work_seconds": "ten"})):
             self.assertEqual(self.read(text), line.SETTINGS)
+
+
+class HookTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        line.STATE = hook.STATE = Path(self.folder.name)
+        (hook.STATE / "calls").mkdir()
+        self.now = time.time()
+
+    def call(self, minutes_ago, title):
+        at = self.now - minutes_ago * 60
+        (hook.STATE / "calls" / time.strftime("%Y%m%d-%H%M%S.json", time.localtime(at))).write_text(
+            json.dumps({"began": at - 30, "ended": at, "title": title, "summary": "s", "words": []}))
+
+    def prompt(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            hook.on_prompt()
+        return out.getvalue()
+
+    def test_last_five_of_the_last_hour_newest_first(self):
+        for ago in (90, 50, 40, 30, 20, 10, 3):
+            self.call(ago, f"C{ago}")
+        text = self.prompt()
+        self.assertEqual([w for w in re.findall(r"C\d+", text)], ["C3", "C10", "C20", "C30", "C40"])
+        self.assertNotIn("C90", text)
+
+    def test_once_per_call(self):
+        self.call(3, "Torta")
+        (hook.STATE / "live").write_text("1")
+        self.assertIn("Torta", self.prompt())
+        self.assertNotIn("Torta", self.prompt())
+        (hook.STATE / "live").write_text("2")
+        self.assertIn("Torta", self.prompt())
+
+    def test_speaks_only_when_the_call_is_over(self):
+        with mock.patch.object(hook, "brain") as brain:
+            (hook.STATE / "live").write_text("1")
+            hook.on_stop({"last_assistant_message": "Fatto."})
+            (hook.STATE / "live").unlink()
+            hook.on_stop({"last_assistant_message": "[muto] aspetto l'altro"})
+            hook.on_stop({})
+            brain.assert_not_called()
+            hook.on_stop({"last_assistant_message": "**Fatto**, vedi `x`. Lo pubblico?"})
+        brain.assert_called_once_with("/notices/add", {"text": "Fatto, vedi x. Lo pubblico?", "then": "call", "wait": True})
 
 
 if __name__ == "__main__":

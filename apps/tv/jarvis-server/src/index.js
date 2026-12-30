@@ -279,6 +279,15 @@ app.get('/api/search', guard(async (req) => {
   return { results: await jf.search(q, 12) };
 }));
 
+/** The best match for a title, with its subtitles: jarvis-brain finds scenes in them. */
+app.get('/api/subtitles', guard(async (req) => {
+  if (!jf.configured) return { error: 'Jellyfin non è configurato.' };
+  const q = String(req.query.q || '').trim();
+  const item = pick(q ? (await jf.search(q)).filter((i) => i.type !== 'Series') : [], q);
+  if (!item) return { error: `Nessun film o episodio "${q}" nella libreria.` };
+  return { id: item.id, title: title(item), ...(await jf.subtitles(item.id)) };
+}));
+
 app.post('/api/play', guard(async (req) => {
   const itemId = String(req.body.itemId || '');
   if (!/^[a-f0-9-]+$/i.test(itemId)) throw new Error('bad item id');

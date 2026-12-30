@@ -10,6 +10,10 @@ Claude Code session kept in tmux, joins the two sounds through PipeWire, and ans
 The call ends when Davide says so, from the Dot's button, or on its own once nobody is
 talking and nothing is pending. How long it waits is in ~/.local/state/jarvis-line/settings.json,
 read again all the time: a change counts at once, also in an open call.
+
+Every call leaves a title and a short summary in ~/.local/state/jarvis-line/calls. hook.py
+gives Claude the last few with the first request of the next call, and says out loud, through
+jarvis-brain, what Claude finishes after a call is over.
 """
 
 import array
@@ -18,10 +22,13 @@ import json
 import os
 import re
 import signal
+import socket
 import struct
 import subprocess
 import threading
 import time
+import urllib.request
+import wave
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -32,10 +39,15 @@ WORK = Path(os.environ.get("LINE_WORK", HOME / "ops/jarvis-call"))
 CLAUDE = os.environ.get("CLAUDE_BIN", str(HOME / ".local/bin/claude"))
 MODEL = os.environ.get("LINE_MODEL", "claude-opus-5-6")
 MCP_URL = os.environ.get("LINE_MCP_URL", "http://127.0.0.1:8787/mcp")
+BRAIN = os.environ.get("LINE_BRAIN", "http://127.0.0.1:18790")
+PIPER = ("127.0.0.1", 10200)
+KEEP_CALLS = 200
 TMUX = "jarvis-line"
 SETTINGS = {
     "quiet_seconds": 30,      # nothing pending: how long to keep listening
     "question_seconds": 120,  # Claude asked something and waits for the answer
+    "history_calls": 5,       # how many earlier calls Claude is told about
+    "history_minutes": 60,    # and how far back
     "work_seconds": 600,      # Claude is working: the longest wait without a word from it
 }
 RATE = 16000
@@ -64,7 +76,7 @@ def fifo(path):
 
 
 def settings():
-    """The waits, in seconds. What is missing or makes no sense keeps its default."""
+    """What can be changed while it runs. What is missing or makes no sense keeps its default."""
     try:
         mine = json.loads((STATE / "settings.json").read_text())
     except (OSError, ValueError):
@@ -72,7 +84,8 @@ def settings():
     found = dict(SETTINGS)
     for name in found:
         value = mine.get(name) if isinstance(mine, dict) else None
-        if isinstance(value, (int, float)) and not isinstance(value, bool) and 5 <= value <= 3600:
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and (
+                1 if name.startswith("history") else 5) <= value <= 3600:
             found[name] = value
     return found
 
@@ -115,6 +128,60 @@ class Quiet:
         return "no answer to the question" if self.asked else "nobody is talking and nothing is pending"
 
 
+def brain(path, body=None, timeout=5):
+    """jarvis-brain, on this box."""
+    data = None if body is None else json.dumps(body).encode()
+    request = urllib.request.Request(BRAIN + path, data, {"Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=timeout) as resp:
+        return json.loads(resp.read())
+
+
+def speech(text, path):
+    """Piper's voice, for what is said during a call and does not come from Claude."""
+    with socket.create_connection(PIPER, 10) as s, s.makefile("rwb") as f, wave.open(str(path), "wb") as out:
+        data = json.dumps({"text": text}).encode()
+        f.write(json.dumps({"type": "synthesize", "data_length": len(data)}).encode() + b"\n" + data)
+        f.flush()
+        while True:
+            head = json.loads(f.readline())
+            info = {**(head.get("data") or {}), **json.loads(f.read(head.get("data_length") or 0) or b"{}")}
+            sound = f.read(head.get("payload_length") or 0)
+            if head["type"] == "audio-start":
+                out.setnchannels(info["channels"])
+                out.setsampwidth(info["width"])
+                out.setframerate(info["rate"])
+            elif head["type"] == "audio-chunk":
+                out.writeframes(sound)
+            elif head["type"] in ("audio-stop", "error"):
+                return
+
+
+def remember(began, words):
+    """Leaves the call for the next ones: at once with its first words, then with a real title."""
+    if not any(who == "User" for who, _ in words):
+        return
+    folder = STATE / "calls"
+    folder.mkdir(mode=0o700, exist_ok=True)
+    path = folder / time.strftime("%Y%m%d-%H%M%S.json", time.localtime(began))
+    call = {"began": began, "ended": time.time(), "title": next(w for who, w in words if who == "User")[:80],
+            "summary": "", "words": words}
+
+    def save():
+        part = path.with_suffix(".part")
+        part.write_text(json.dumps(call, ensure_ascii=False, indent=1))
+        part.replace(path)
+    save()
+    for old in sorted(folder.glob("*.json"))[:-KEEP_CALLS]:
+        old.unlink()
+    try:
+        call.update(brain("/brief", {"words": "\n".join(
+            f"{'Davide' if who == 'User' else 'JARVIS'}: {said}" for who, said in words)}, 45))
+        save()
+        log("remembered:", call["title"])
+    except (OSError, ValueError) as err:
+        log("no title for this call:", err)
+
+
 def pw_nodes():
     found = {}
     for item in json.loads(run("pw-dump").stdout or "[]"):
@@ -150,10 +217,15 @@ class Session:
     def ensure(self):
         if run("tmux", "has-session", "-t", TMUX).returncode == 0:
             return
-        mcp = json.dumps({"mcpServers": {"casa": {"type": "http", "url": MCP_URL}}})
+        mcp = json.dumps({"mcpServers": {"casa": {"type": "http", "url": MCP_URL},
+                                         "agenda": {"type": "http", "url": f"{BRAIN}/mcp/home"}}})
+        hook = lambda what: [{"hooks": [{"type": "command", "timeout": 10,
+                                         "command": f"/usr/bin/python3 '{HERE / 'hook.py'}' {what}"}]}]
+        hooks = json.dumps({"hooks": {"UserPromptSubmit": hook("prompt"), "Stop": hook("stop")}})
         run("tmux", "new-session", "-d", "-s", TMUX, "-x", "160", "-y", "50", "-c", str(WORK),
             CLAUDE, "--model", MODEL, "--permission-mode", "auto", "--name", "JARVIS",
-            "--mcp-config", mcp, "--allowedTools", "mcp__casa", "--disallowedTools", "AskUserQuestion")
+            "--mcp-config", mcp, "--settings", hooks,
+            "--allowedTools", "mcp__casa,mcp__agenda", "--disallowedTools", "AskUserQuestion")
         log("claude started")
 
     def start_call(self):
@@ -216,6 +288,7 @@ class Line:
         self.calling = threading.Lock()
         self.over = threading.Event()
         self.live = False
+        self.words = []  # of this call: (who, words)
         self.loud = 0.0  # when the Dot last heard a voice
         self.host = None
         self.keypad = fifo(STATE / "keypad")
@@ -350,7 +423,9 @@ class Line:
     def call(self):
         if not self.calling.acquire(blocking=False):
             return
-        began = time.monotonic()
+        began, at = time.monotonic(), time.time()
+        self.words = []
+        (STATE / "live").write_text(str(at))
         try:
             self.over.clear()
             self._drain(self.from_dot)
@@ -375,8 +450,12 @@ class Line:
                 pump.kill()  # pw-cat waits on its pipe and does not mind SIGTERM
                 pump.wait()
             self.pumps.clear()
-            self.calling.release()
+            (STATE / "live").unlink(missing_ok=True)
             log("call over")
+            time.sleep(1)  # its last words are written now
+            self.words += self.session.said()
+            threading.Thread(target=remember, args=(at, self.words), daemon=True).start()
+            self.calling.release()
 
     def press_end(self):
         """Refuses a ringing call by answering and ending it: the button does nothing else."""
@@ -384,15 +463,36 @@ class Line:
         time.sleep(0.5)
         self.press()
 
+    def _notices(self, quiet):
+        """What would be said on the Dot now: a timer, a finished job. Its own voice is busy."""
+        while not self.over.wait(2):
+            try:
+                found = brain("/notices")["notices"]
+                if not found or self.session.state()[0]:
+                    continue
+                sound = STATE / "notice.wav"
+                speech(found[0]["text"], sound)
+                quiet().answered(found[0]["text"], time.monotonic())
+                subprocess.run(["pw-cat", "-p", "--target", "jarvis_spk", str(sound)], timeout=90)
+                quiet().answered(found[0]["text"], time.monotonic())
+                brain("/notices/told", {"id": found[0]["id"]})
+                self.words.append(("Avviso", found[0]["text"]))
+                log("said a notice")
+            except (OSError, ValueError, subprocess.SubprocessError) as err:
+                log("no notices:", err)
+                self.over.wait(20)
+
     def _watch(self):
         quiet = Quiet(time.monotonic())
         leaving = off_since = None
         redials = 0
+        threading.Thread(target=self._notices, args=(lambda: quiet,), daemon=True).start()
         while not self.over.wait(0.4):
             now = time.monotonic()
             if now - self.loud < 1:
                 quiet.heard(now)
             for who, words in self.session.said():
+                self.words.append((who, words))
                 if who == "User":
                     quiet.heard(now)
                     if HANG_UP.search(words):
@@ -423,6 +523,7 @@ class Line:
             self.press()
 
     def main(self):
+        (STATE / "live").unlink(missing_ok=True)
         if not (STATE / "settings.json").exists():
             (STATE / "settings.json").write_text(json.dumps(SETTINGS, indent=2) + "\n")
         self.nodes()

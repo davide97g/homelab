@@ -21,6 +21,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import home
 from jobs import TOOLS, Jobs
 
 PORT = int(os.environ.get("BRAIN_PORT", "18790"))
@@ -57,8 +58,9 @@ continuare a parlare senza richiamarti. Non chiedere se serve altro.
 - Il microfono sente anche la TV e altre persone. Se la frase chiaramente non è per te,
   rispondi solo [ignora], senza usare strumenti.
 
-Hai strumenti per comandare davvero la TV e Jellyfin e per leggere lo stato del
-homelab. Usali invece di descrivere cosa faresti, poi conferma in una frase. Di' che
+Hai strumenti per comandare davvero la TV e Jellyfin, trovare una scena in un film,
+mettere timer e promemoria, tenere la lista della spesa, comandare i climatizzatori e
+leggere lo stato del homelab. Usali invece di descrivere cosa faresti, poi conferma in una frase. Di' che
 una cosa è fatta solo se lo strumento ha risposto ok.
 
 Per tutto il resto (scrivere o modificare codice, creare progetti, eseguire comandi o
@@ -88,6 +90,7 @@ class Session:
         self.heard = 0.0
         mcp = {"mcpServers": {
             "casa": {"type": "http", "url": MCP_URL},
+            "agenda": {"type": "http", "url": f"http://127.0.0.1:{PORT}/mcp/home"},
             "lavori": {"type": "http", "url": f"http://127.0.0.1:{PORT}/mcp/{self.token}"},
         }}
         workdir = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "jarvis-brain"
@@ -100,7 +103,7 @@ class Session:
                 "--system-prompt", PROMPT,
                 "--tools", "",
                 "--strict-mcp-config", "--mcp-config", json.dumps(mcp),
-                "--allowedTools", "mcp__casa,mcp__lavori",
+                "--allowedTools", "mcp__casa,mcp__agenda,mcp__lavori",
                 "--permission-mode", "dontAsk",
                 "--setting-sources", "",
                 "--no-session-persistence",
@@ -155,6 +158,7 @@ class Session:
 
 
 jobs = Jobs()
+house = home.Home()
 sessions = {}
 sessions_lock = threading.Lock()
 
@@ -234,8 +238,8 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-    def mcp(self, session, message):
-        """The jobs, as a tool server: just what Claude Code asks of one."""
+    def mcp(self, tools, call, message):
+        """A tool server: just what Claude Code asks of one."""
         method, params = message.get("method"), message.get("params") or {}
         if "id" not in message:
             self.send_response(202)
@@ -243,11 +247,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.end_headers()
         if method == "initialize":
             result = {"protocolVersion": params.get("protocolVersion", "2025-06-18"),
-                      "capabilities": {"tools": {}}, "serverInfo": {"name": "lavori", "version": "1"}}
+                      "capabilities": {"tools": {}}, "serverInfo": {"name": "jarvis-brain", "version": "1"}}
         elif method == "tools/list":
-            result = {"tools": TOOLS}
+            result = {"tools": tools}
         elif method == "tools/call":
-            done = jobs.call(params.get("name"), params.get("arguments") or {}, session.heard)
+            done = call(params.get("name"), params.get("arguments") or {})
             result = {"content": [{"type": "text", "text": json.dumps(done, ensure_ascii=False)}],
                       "isError": not done["ok"]}
         elif method == "ping":
@@ -259,16 +263,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/notices":
-            return self.send(200, {"notices": jobs.pending()})
+            return self.send(200, {"notices": house.pending() + jobs.pending()})
         self.send(200 if self.path == "/healthz" else 404, {"model": MODEL, "sessions": len(sessions)})
 
     def do_POST(self):
         # Requiring JSON keeps a web page open on this box from posting here.
         session = None
-        if self.path.startswith("/mcp/"):
+        if self.headers.get("Origin"):
+            return self.send(403, {"error": "not for web pages"})
+        if self.path.startswith("/mcp/") and self.path != "/mcp/home":
             token = self.path.removeprefix("/mcp/")
             session = next((s for s in list(sessions.values()) if secrets.compare_digest(s.token, token)), None)
-        if not (session or self.path in ("/ask", "/notices/told")) or self.headers.get_content_type() != "application/json":
+        if not (session or self.path in ("/ask", "/notices/told", "/notices/add", "/brief", "/mcp/home")) or self.headers.get_content_type() != "application/json":
             return self.send(404, {"error": "not found"})
         size = int(self.headers.get("Content-Length") or 0)
         if not 0 < size <= MAX_BODY:
@@ -276,9 +282,20 @@ class Handler(BaseHTTPRequestHandler):
         try:
             body = json.loads(self.rfile.read(size))
             if session:
-                return self.mcp(session, body)
+                return self.mcp(TOOLS, lambda name, args: jobs.call(name, args, session.heard), body)
+            if self.path == "/mcp/home":
+                return self.mcp(home.TOOLS, house.call, body)
+            if self.path == "/brief":
+                return self.send(200, house.brief(str(body.get("words") or "")))
+            if self.path == "/notices/add":
+                text = str(body.get("text") or "").strip()
+                if not text:
+                    raise ValueError("empty text")
+                house.say(text, "call" if body.get("then") == "call" else None, bool(body.get("wait", True)))
+                return self.send(200, {})
             if self.path == "/notices/told":
                 jobs.told(body.get("id"))
+                house.told(body.get("id"))
                 return self.send(200, {})
             self.send(200, answer(body))
         except ValueError as err:
@@ -293,4 +310,5 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     threading.Thread(target=reap, daemon=True).start()
+    threading.Thread(target=house.run, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

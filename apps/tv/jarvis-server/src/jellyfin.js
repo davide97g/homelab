@@ -121,6 +121,29 @@ export async function search(query, limit = 8) {
   }));
 }
 
+/**
+ * A film's or episode's subtitles as text, for finding a scene. The ones for the hard of
+ * hearing also name the noises; "forced" ones are a handful of signs. Longest wins.
+ */
+export async function subtitles(itemId) {
+  const item = await req(`/Users/${USER}/Items/${itemId}?fields=MediaSources`);
+  const source = item.MediaSources?.[0];
+  const streams = (source?.MediaStreams ?? [])
+    .filter((s) => s.Type === 'Subtitle' && s.IsTextSubtitleStream && !s.IsForced)
+    .filter((s) => ['ita', 'eng', 'it', 'en', 'und', undefined, null].includes(s.Language))
+    .slice(0, 6);
+  const texts = await Promise.all(streams.map(async (s) => {
+    const res = await fetch(`${BASE}/Videos/${itemId}/${source.Id}/Subtitles/${s.Index}/Stream.srt`, {
+      headers: auth, signal: AbortSignal.timeout(25_000),
+    });
+    return res.ok ? res.text() : '';
+  }));
+  return {
+    srt: texts.reduce((a, b) => (b.length > a.length ? b : a), ''),
+    duration: item.RunTimeTicks ? Math.round(item.RunTimeTicks / 10_000_000) : null,
+  };
+}
+
 /** The TV's session, or null when the Jellyfin app is not open on it. */
 export async function tvSession() {
   const sessions = await req('/Sessions');

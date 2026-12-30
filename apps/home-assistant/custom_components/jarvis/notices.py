@@ -1,4 +1,8 @@
-"""Says out loud what JARVIS' background jobs have to report, then listens for the answer."""
+"""Says out loud what jarvis-brain has to report: timers, alerts, downloads, finished work.
+
+A notice says what comes after it: nothing, a call with Claude for the answer ("call"), or,
+for the brain's own jobs, listening through the usual pipeline (no "then" at all).
+"""
 
 from datetime import datetime, timedelta
 
@@ -14,7 +18,7 @@ from .const import LOGGER
 
 # apps/tv/jarvis-brain, on this box: both use the host's network.
 BRAIN = "http://127.0.0.1:18790"
-EVERY = timedelta(seconds=5)
+EVERY = timedelta(seconds=2)
 TIMEOUT = aiohttp.ClientTimeout(total=4)
 
 
@@ -47,18 +51,25 @@ def async_setup_notices(hass: HomeAssistant, calls: Calls) -> CALLBACK_TYPE:
                 if calls.line.busy(satellite):
                     return  # on a call with Claude: say it afterwards
                 calls.line.hold()
+            notice = notices[0]
+            listen = "then" not in notice
             await hass.services.async_call(
                 "assist_satellite",
-                "start_conversation",
-                {"entity_id": satellite, "start_message": notices[0]["text"]},
+                "start_conversation" if listen else "announce",
+                {
+                    "entity_id": satellite,
+                    "start_message" if listen else "message": notice["text"],
+                },
                 blocking=True,
             )
             if calls.line:
                 calls.line.hold()
             async with http.post(
-                f"{BRAIN}/notices/told", json={"id": notices[0]["id"]}, timeout=TIMEOUT
+                f"{BRAIN}/notices/told", json={"id": notice["id"]}, timeout=TIMEOUT
             ) as resp:
                 resp.raise_for_status()
+            if calls.line and notice.get("then") == "call":
+                await calls.line.call(satellite)
         except (aiohttp.ClientError, TimeoutError, ValueError) as err:
             LOGGER.debug("No notices from the brain: %s", err)
         except HomeAssistantError as err:

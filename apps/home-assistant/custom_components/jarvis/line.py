@@ -88,11 +88,12 @@ class Line:
                 and monotonic() > self.held_until
                 and not self.busy(new.entity_id)
             ):
-                self.hass.async_create_task(self._call(new.entity_id))
+                self.hass.async_create_task(self.call(new.entity_id))
 
         return self.hass.bus.async_listen(EVENT_STATE_CHANGED, changed)
 
-    async def _call(self, satellite: str) -> None:
+    async def call(self, satellite: str) -> None:
+        """Drop in on Claude, if it can answer."""
         action = self._action(satellite)
         if action is None:
             return
