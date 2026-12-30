@@ -58,6 +58,16 @@ class QuietTest(unittest.TestCase):
         self.assertEqual(ends({10: ("claude", "Ci penso io."), "work": [(12, 1900)], **tv}), 611)
 
 
+class BriefingTest(unittest.TestCase):
+    def test_waits_for_the_room(self):
+        for age, silent, spoken, busy, free in (
+                (1, 1, False, False, False), (2, 2, False, False, True),   # nobody talks
+                (10, 0.2, False, False, False), (16, 0.2, False, False, True),  # the TV is on
+                (10, 2, True, False, False), (20, 5, True, False, True),   # he asked first
+                (20, 9, True, True, False)):                               # and is being answered
+            self.assertEqual(line.room_is_free(age, silent, spoken, busy), free, (age, silent, spoken, busy))
+
+
 class SettingsTest(unittest.TestCase):
     def read(self, text):
         with tempfile.TemporaryDirectory() as folder:
@@ -114,6 +124,11 @@ class HookTest(unittest.TestCase):
         self.assertNotIn("Torta", self.prompt())
         (hook.STATE / "live").write_text("2")
         self.assertIn("Torta", self.prompt())
+
+    def test_the_session_learns_the_briefing_once(self):
+        (hook.STATE / "morning").write_text("Oggi sole.")
+        self.assertIn("Oggi sole.", self.prompt())
+        self.assertNotIn("Oggi sole.", self.prompt())
 
     def test_speaks_only_when_the_call_is_over(self):
         with mock.patch.object(hook, "brain") as brain:

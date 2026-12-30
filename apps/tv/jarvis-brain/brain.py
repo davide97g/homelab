@@ -274,7 +274,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith("/mcp/") and self.path != "/mcp/home":
             token = self.path.removeprefix("/mcp/")
             session = next((s for s in list(sessions.values()) if secrets.compare_digest(s.token, token)), None)
-        if not (session or self.path in ("/ask", "/notices/told", "/notices/add", "/brief", "/timers", "/settings", "/mcp/home")) or self.headers.get_content_type() != "application/json":
+        if not (session or self.path in ("/ask", "/notices/told", "/notices/add", "/brief", "/timers", "/morning", "/morning/told", "/settings", "/mcp/home")) or self.headers.get_content_type() != "application/json":
             return self.send(404, {"error": "not found"})
         size = int(self.headers.get("Content-Length") or 0)
         if not 0 < size <= MAX_BODY:
@@ -289,6 +289,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, house.brief(str(body.get("words") or "")))
             if self.path == "/timers":
                 return self.send(200, house.adopt(float(body["began"]), body["words"]))
+            if self.path == "/morning":
+                return self.send(200, house.morning())
+            if self.path == "/morning/told":
+                house.morning_told(body.get("ids") or [])
+                return self.send(200, {})
             if self.path == "/settings":
                 house.set_night(body.get("night"))
                 return self.send(200, {})

@@ -17,14 +17,16 @@ How it behaves is in [CLAUDE-VOICE-AGENT.md](../../home-assistant/CLAUDE-VOICE-A
 | `GET /notices`, `POST /notices/told`, `/notices/add` | Home Assistant and the line: what is to be said aloud |
 | `POST /brief` | the line: a title and a summary for a finished call |
 | `POST /timers` | the line: takes over timers still running when a call ends |
+| `POST /morning`, `/morning/told` | the line: the briefing for the first call of the morning |
 | `POST /settings` | `echo-control`, for the hub's page: the quiet hours |
 | `GET /healthz` | `echo-metrics` and `install.sh` |
 
 State and settings are in `~/.local/state/jarvis-brain/home.json`: `night` (when it does not speak
-first, `["23:00", "08:00"]`) and `climate_hosts` (addresses of the Daikin units).
+first, `["23:00", "08:00"]`), `morning` (when the first call opens with the briefing,
+`["05:00", "12:00"]`) and `climate_hosts` (addresses of the Daikin units).
 
 ```sh
-./install.sh                                  # from the Mac; restarts the brain
+./install.sh                                  # from the Mac, to skip the 5 minute wait after a push
 python3 -m unittest test_home                 # the tests
 journalctl --user -u jarvis-brain -f          # on the box
 ```

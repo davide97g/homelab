@@ -55,6 +55,7 @@ KEY_ACTION = 138
 LOUD = 330  # about -40 dBFS: somebody, or the TV, is talking
 READY_PORT = int(os.environ.get("LINE_READY_PORT", "18792"))
 TIMER = re.compile(r"\b(timer|sveglia|conto alla rovescia|ricorda\w*|avvisa\w*|promemoria)\b", re.I)
+STOP = re.compile(r"\b(basta|stop|fermati|salta|zitto|silenzio|lascia stare|non ora)\b", re.I)
 HANG_UP = re.compile(
     r"\b(spegniti|spengiti|spediti|spegnti|ciao ciao|chiudiamo|chiudi pure|riaggancia|riattacca|chiudi (la )?(chiamata|telefonata)|termina (la )?chiamata|"
     r"basta così|puoi (chiudere|spegnerti|riagganciare)|ci sentiamo dopo|a dopo|"
@@ -165,6 +166,14 @@ def message(text):
     news = " ".join(s for s in re.split(r"(?<=[.!?])\s+", text) if not s.endswith("?")) or "un lavoro aspetta una risposta."
     return (f"Messaggio automatico del sistema. Non è Davide che parla, e non è una richiesta. In italiano, di' a Davide questo: "
             f"{news[:350]} Poi chiedi a Davide se vuole andare avanti, e aspetta la sua risposta.")
+
+
+def room_is_free(age, silent, spoken, busy):
+    """Whether the briefing can start, `age` seconds into a call. Who asks something straight
+    away is answered first; a TV that never goes quiet does not hold it for ever."""
+    if busy:
+        return False
+    return silent > (4 if spoken else 1.5) or (not spoken and age > 15)
 
 
 def keep_timers(began, timed):
@@ -310,6 +319,7 @@ class Line:
         self.live = False
         self.words = []  # of this call: (who, words)
         self.timed = []  # the same, with when
+        self.skip = threading.Event()  # "basta", during the briefing
         self.message = None  # sound for Claude's microphone, in place of the room's
         self.loud = 0.0  # when the Dot last heard a voice
         self.host = None
@@ -450,6 +460,7 @@ class Line:
         began, at = time.monotonic(), time.time()
         self.words, self.timed = [], []
         (STATE / "unsaid").unlink(missing_ok=True)
+        (STATE / "morning").unlink(missing_ok=True)
         (STATE / "live").write_text(str(at))
         try:
             self.over.clear()
@@ -504,6 +515,10 @@ class Line:
 
     def _notices(self, quiet):
         """What would be said on the Dot now: its own voice is busy with the call."""
+        try:
+            self._morning(quiet)
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as err:
+            log("no briefing:", err)
         while not self.over.wait(1):
             try:
                 if self.session.state()[0]:
@@ -531,6 +546,36 @@ class Line:
             except (OSError, ValueError, subprocess.SubprocessError) as err:
                 log("no notices:", err)
                 self.over.wait(20)
+
+    def _morning(self, quiet):
+        """The first call of the morning opens with the briefing, in Piper's voice: at once and
+        word for word. hook.py tells the session, so he can ask about it."""
+        began = time.monotonic()
+        found = brain("/morning", {}, 15)
+        if not (text := found["text"]):
+            return
+        sound = STATE / "morning.wav"
+        speech(text, sound)
+        while True:
+            now = time.monotonic()
+            spoken = any(who == "User" for who, _ in self.words)
+            if room_is_free(now - began, now - max(self.loud, began), spoken, any(self.session.state())):
+                break
+            if self.over.wait(0.3) or now - began > 60:
+                return  # not given: the next call has it
+        (STATE / "morning").write_text(text)
+        self.skip.clear()
+        play = subprocess.Popen(["pw-cat", "-p", "--target", "jarvis_spk", str(sound)])
+        try:
+            while play.poll() is None and not self.over.is_set() and not self.skip.is_set():
+                quiet().answered(text, time.monotonic())
+                time.sleep(0.2)
+        finally:
+            play.kill()
+            play.wait()
+        brain("/morning/told", {"ids": found["ids"]})
+        self.words.append(("Avviso", text))
+        log("said the briefing" + (", cut short" if self.skip.is_set() or self.over.is_set() else ""))
 
     @staticmethod
     def _untold():
@@ -580,6 +625,8 @@ class Line:
                 self.timed.append((time.time(), who, words))
                 if who == "User":
                     quiet.heard(now)
+                    if STOP.search(words):
+                        self.skip.set()
                     if HANG_UP.search(words):
                         leaving = now + 6
                 else:
