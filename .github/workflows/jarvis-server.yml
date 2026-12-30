@@ -29,6 +29,8 @@ jobs:
           node-version: 26
       - name: Sources parse
         run: find apps/tv/jarvis-server/src -name '*.js' -exec node --check {} \;
+      - name: Image builds
+        run: docker build -q apps/tv/jarvis-server
       # The real .env is written by Dokploy on the box; compose only needs one to exist.
       - name: Compose file is valid
         run: |

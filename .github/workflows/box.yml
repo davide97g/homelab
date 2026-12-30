@@ -1,0 +1,40 @@
+name: box
+
+# What runs on the mini PC outside Docker. The box's deploy loop waits for this to pass
+# (hosts/debian/ci-gate) before it installs anything.
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/tv/jarvis-brain/**
+      - apps/tv/jarvis-line/**
+      - hosts/debian/**
+      - .github/workflows/box.yml
+  pull_request:
+    paths:
+      - apps/tv/jarvis-brain/**
+      - apps/tv/jarvis-line/**
+      - hosts/debian/**
+      - .github/workflows/box.yml
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The box's own Python (Debian 13).
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Tests
+        run: |
+          for dir in apps/tv/jarvis-brain apps/tv/jarvis-line hosts/debian/ci-gate; do
+            (cd "$dir" && python -m unittest discover -p 'test_*.py')
+          done
+      - name: Python compiles
+        run: git ls-files 'hosts/debian/*.py' 'apps/tv/jarvis-brain/*.py' 'apps/tv/jarvis-line/*.py' | xargs python -m py_compile
+      - name: Shell scripts
+        run: git ls-files 'hosts/debian/*.sh' 'apps/tv/jarvis-*/*.sh' | xargs shellcheck --severity=error

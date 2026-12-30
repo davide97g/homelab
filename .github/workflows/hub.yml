@@ -34,6 +34,9 @@ jobs:
         working-directory: apps/hub
       - run: pnpm build
         working-directory: apps/hub
+      # The image too: a Node release that drops a tool breaks only this.
+      - name: Image builds
+        run: docker build -q apps/hub
       - name: Compose file is valid
         run: docker compose -f apps/hub/docker-compose.yml config --quiet
 

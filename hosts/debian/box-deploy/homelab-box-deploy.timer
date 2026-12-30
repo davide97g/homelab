@@ -1,0 +1,9 @@
+[Unit]
+Description=Compare the box's own scripts with main every 5 minutes
+
+[Timer]
+OnBootSec=6min
+OnUnitInactiveSec=5min
+
+[Install]
+WantedBy=timers.target

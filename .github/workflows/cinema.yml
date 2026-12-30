@@ -28,6 +28,8 @@ jobs:
         working-directory: apps/cinema
       - run: bun run lint
         working-directory: apps/cinema
+      - run: bun test apps/web/src
+        working-directory: apps/cinema
       - run: bun run build
         working-directory: apps/cinema
       - name: Compose file is valid
