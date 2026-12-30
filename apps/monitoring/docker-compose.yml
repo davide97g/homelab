@@ -16,12 +16,15 @@
 #   ALERT_TELEGRAM_CHAT_ID    required, the chat it sends to (the Jellyfin group, as Jellyseerr)
 #   HEALTHCHECKS_PING_URL     required, hc-ping.com URL the always-firing Watchdog pings
 
+# mem_limit: about twice the highest use seen in the 14 days to 2026-12-30, so a leak
+# restarts one container instead of eating the box.
 services:
   prometheus:
     image: prom/prometheus:v3.17.0
     container_name: homelab-prometheus
     labels:
-      homelab.configs-hash: "9e88f30def1a"
+      homelab.configs-hash: "b7c8c97b1289"
+    mem_limit: 2g
     restart: unless-stopped
     command:
       - --config.file=/etc/prometheus/prometheus.yml
@@ -51,6 +54,7 @@ services:
   node-exporter:
     image: quay.io/prometheus/node-exporter:v1.13.1
     container_name: homelab-node-exporter
+    mem_limit: 512m
     restart: unless-stopped
     # Host network + host PID so interface, process and sensor metrics are the
     # host's own, not the container's. Root is required to read the hwmon and
@@ -99,6 +103,7 @@ services:
   cadvisor:
     image: ghcr.io/google/cadvisor:v0.62.0
     container_name: homelab-cadvisor
+    mem_limit: 512m
     restart: unless-stopped
     privileged: true
     devices:
@@ -119,6 +124,7 @@ services:
   smartctl-exporter:
     image: prometheuscommunity/smartctl-exporter:v0.15.0
     container_name: homelab-smartctl-exporter
+    mem_limit: 256m
     restart: unless-stopped
     # SMART for the box's NVMe: health verdict, temperature, wear, media
     # errors. The same exporter runs on the NAS (nas-agents), so the hub reads
@@ -136,6 +142,7 @@ services:
     container_name: homelab-fritz-exporter
     labels:
       homelab.configs-hash: "a6f565eea83e"
+    mem_limit: 128m
     restart: unless-stopped
     # The FRITZ!Box's internet line: link and connection state, uptime, and
     # bytes each way. Read over its UPnP IGD service on :49000, which answers
@@ -156,6 +163,7 @@ services:
     container_name: homelab-json-exporter
     labels:
       homelab.configs-hash: "87b92f43a5b1"
+    mem_limit: 256m
     restart: unless-stopped
     # Bridges the Tasmota smart plug into Prometheus. The plug speaks JSON over
     # HTTP (/cm?cmnd=Status 10) and has no /metrics of its own, so this maps its
@@ -171,6 +179,7 @@ services:
   qbittorrent-exporter:
     image: esanchezm/prometheus-qbittorrent-exporter:v1.8.0
     container_name: homelab-qbittorrent-exporter
+    mem_limit: 256m
     restart: unless-stopped
     # Client-wide rates and torrent counts broken down by category and status, so
     # "was qBittorrent seeding at 07:20" is answerable from history. The WebUI is
@@ -201,6 +210,7 @@ services:
     container_name: homelab-loki
     labels:
       homelab.configs-hash: "7549b9ec8974"
+    mem_limit: 2g
     restart: unless-stopped
     # Root because a fresh named volume comes up owned by root and Loki's
     # default uid (10001) cannot create /loki/chunks inside it.
@@ -232,6 +242,7 @@ services:
     container_name: homelab-alloy
     labels:
       homelab.configs-hash: "0e4722591d96"
+    mem_limit: 1g
     restart: unless-stopped
     depends_on:
       - loki
@@ -268,6 +279,7 @@ services:
   docker-proxy:
     image: wollomatic/socket-proxy:1.14.0
     container_name: homelab-docker-proxy
+    mem_limit: 256m
     restart: unless-stopped
     user: "65534:${DOCKER_GID:-989}"
     command:
@@ -294,6 +306,7 @@ services:
     container_name: homelab-grafana
     labels:
       homelab.configs-hash: "f095b2262083"
+    mem_limit: 1536m
     restart: unless-stopped
     depends_on:
       - prometheus
@@ -338,6 +351,7 @@ services:
     container_name: homelab-blackbox
     labels:
       homelab.configs-hash: "83affb8fb807"
+    mem_limit: 256m
     restart: unless-stopped
     command:
       - --config.file=/etc/blackbox/blackbox.yml
@@ -357,11 +371,14 @@ services:
     image: prom/alertmanager:v0.35.1
     container_name: homelab-alertmanager
     labels:
-      homelab.configs-hash: "76c650282149"
+      homelab.configs-hash: "bbb4a6064bf1"
+    mem_limit: 256m
     restart: unless-stopped
     command:
       - --config.file=/etc/alertmanager/alertmanager.yml
       - --storage.path=/alertmanager
+      # Longer than the weekly repeat, or it forgets it already told us.
+      - --data.retention=240h
     ports:
       - "127.0.0.1:9093:9093"
     volumes:
@@ -645,7 +662,8 @@ configs:
               labels:
                 severity: critical
               annotations:
-                summary: node_exporter unreachable — the box may be down or asleep again
+                title: "Mini PC not answering"
+                summary: "node_exporter has been unreachable for 2 minutes. The box may be asleep or down."
 
             - alert: EthernetLinkFlapping
               expr: changes(node_network_up{device="enp3s0"}[15m]) > 2
@@ -653,7 +671,8 @@ configs:
               labels:
                 severity: warning
               annotations:
-                summary: enp3s0 link flapped more than twice in 15 minutes
+                title: "Mini PC network keeps dropping"
+                summary: "The cable link (enp3s0) went up and down more than twice in 15 minutes."
 
             - alert: EthernetErrors
               expr: rate(node_network_receive_errs_total{device="enp3s0"}[10m]) > 0
@@ -661,7 +680,8 @@ configs:
               labels:
                 severity: warning
               annotations:
-                summary: enp3s0 is logging receive errors
+                title: "Mini PC network errors"
+                summary: "enp3s0 has been receiving broken packets for 10 minutes. Try another cable or port."
 
             # instance is pinned on these two from here on: node metrics now
             # arrive from the NAS as well, and an unscoped expression would fire
@@ -674,7 +694,9 @@ configs:
               labels:
                 severity: warning
               annotations:
-                summary: less than 10% of RAM available for 15 minutes
+                title: "Mini PC almost out of memory"
+                summary: "Under 10% of RAM has been free for 15 minutes."
+                run: "docker stats --no-stream"
 
             - alert: DiskFillingUp
               expr: |
@@ -684,7 +706,9 @@ configs:
               labels:
                 severity: warning
               annotations:
-                summary: root filesystem is over 90% full
+                title: "Mini PC disk over 90% full"
+                summary: "{{ $$value | humanizePercentage }} left on the main disk."
+                run: "docker system df"
 
             - alert: LokiDown
               expr: up{job="loki"} == 0
@@ -692,7 +716,9 @@ configs:
               labels:
                 severity: warning
               annotations:
-                summary: Loki is not answering — logs are not being stored
+                title: "Logs are not being saved"
+                summary: "Loki has not answered for 5 minutes."
+                run: "docker logs --tail 50 homelab-loki"
 
             - alert: VideogiochiApiDown
               expr: probe_success{job="blackbox-public",instance="https://videogiochi.davideghiotto.it/api/health"} == 0
@@ -700,35 +726,63 @@ configs:
               labels:
                 severity: warning
               annotations:
-                summary: videogiochi leaderboards are not answering — on the box, cd ~/videogiochi && docker compose up -d
+                title: "Videogiochi leaderboards down"
+                summary: "The scores API has not answered for 5 minutes. The site itself may still open."
+                run: "cd ~/videogiochi && docker compose up -d"
 
             # Videogiochi's API has its own rule above.
             - alert: PublicSiteDown
               expr: probe_success{job="blackbox-public",optional!="yes",instance!="https://videogiochi.davideghiotto.it/api/health"} == 0
               for: 5m
+              keep_firing_for: 5m
               labels:
                 severity: warning
               annotations:
-                summary: "{{ $$labels.service }} is not answering from outside ({{ $$labels.instance }})"
+                title: "{{ $$labels.service }} is down"
+                summary: "{{ $$labels.instance }} has not answered from outside for 5 minutes."
 
             - alert: SmartPlugDown
               expr: up{job="smartplug"} == 0
               for: 5m
               labels:
                 severity: warning
+                quiet: "yes"
               annotations:
-                summary: smart plug unreachable — wall power has fallen back to the model
+                title: "Smart plug not answering"
+                summary: "Power use is estimated until it comes back."
+
+            # Tctl is the hottest point of the die and jumps to 95 within seconds of
+            # any burst: that is how this Ryzen is meant to work (limit 100). So
+            # nothing here looks at the instant value, only at 15 minute averages.
+            # Measured over the 14 days to 2026-12-30: median 46, and 95 on average
+            # for up to 25 minutes twice, both under a full build.
+            - record: homelab:cpu_temp_celsius:avg15m
+              expr: |
+                avg by (instance) (
+                  avg_over_time(node_hwmon_temp_celsius{instance="homelab"}[15m])
+                    and on (instance, chip)
+                  node_hwmon_chip_names{chip_name="k10temp"})
 
             - alert: CPUHot
-              expr: |
-                node_hwmon_temp_celsius
-                  * on(chip) group_left(chip_name)
-                node_hwmon_chip_names{chip_name="k10temp"} > 90
-              for: 5m
+              expr: homelab:cpu_temp_celsius:avg15m > 90
+              for: 30m
               labels:
                 severity: warning
               annotations:
-                summary: CPU die sustained above 90C
+                title: "Mini PC hot for over half an hour"
+                summary: "The CPU averages {{ $$value | printf \"%.0f\" }}°C. Something heavy is still running."
+                run: "docker stats --no-stream"
+
+            # Hot without working hard is the real fault: fan, dust, a covered vent.
+            # Below 20 W the average never passed 60 in those 14 days.
+            - alert: CoolingWeak
+              expr: homelab:cpu_temp_celsius:avg15m > 70 and on (instance) avg by (instance) (avg_over_time(homelab:power_package_watts[15m])) < 20
+              for: 15m
+              labels:
+                severity: warning
+              annotations:
+                title: "Mini PC is not cooling well"
+                summary: "{{ $$value | printf \"%.0f\" }}°C on average with little work to do. Check the fan, dust and vents."
 
         # The NAS is not on a metering plug, so Intel RAPL is the only power
         # signal it has -- CPU package and cores, nothing for the disk or the
@@ -752,7 +806,8 @@ configs:
               labels:
                 severity: warning
               annotations:
-                summary: NAS node_exporter unreachable over the tailnet for 10 minutes
+                title: "NAS not answering"
+                summary: "No contact over Tailscale for 10 minutes. Cinema, Memories and sign-in live there."
 
             - alert: NasPoolFillingUp
               expr: |
@@ -762,7 +817,8 @@ configs:
               labels:
                 severity: warning
               annotations:
-                summary: NAS /volume1 is over 90% full
+                title: "NAS over 90% full"
+                summary: "{{ $$value | humanizePercentage }} left on /volume1."
 
             - alert: NasRaidDegraded
               expr: node_md_disks{instance="nas",state="active"} < node_md_disks_required
@@ -770,15 +826,35 @@ configs:
               labels:
                 severity: critical
               annotations:
-                summary: NAS md array has fewer active disks than it requires
+                title: "NAS is missing a RAID disk"
+                summary: "The array works with fewer disks than it needs. Another failure may lose data."
 
-            - alert: NasDiskHot
-              expr: max(node_hwmon_temp_celsius{instance="nas"}) > 60
-              for: 10m
+            # The mean of all cores, not the hottest sensor in the case.
+            - alert: NasCpuHot
+              expr: |
+                avg by (instance) (
+                  avg_over_time(node_hwmon_temp_celsius{instance="nas"}[15m])
+                    and on (instance, chip)
+                  node_hwmon_chip_names{chip_name="coretemp"}) > 80
+              for: 30m
               labels:
                 severity: warning
               annotations:
-                summary: NAS sensor sustained above 60C
+                title: "NAS hot for over half an hour"
+                summary: "The CPU averages {{ $$value | printf \"%.0f\" }}°C."
+
+            # Both machines. Spinning disks (sd*) wear out above 50, NVMe is fine to 70.
+            - alert: DiskHot
+              expr: |
+                avg_over_time(smartctl_device_temperature{temperature_type="current",device=~"sd.*"}[30m]) > 52
+                  or
+                avg_over_time(smartctl_device_temperature{temperature_type="current",device=~"nvme.*"}[30m]) > 70
+              for: 30m
+              labels:
+                severity: warning
+              annotations:
+                title: "Hot disk: {{ $$labels.instance }} {{ $$labels.device }}"
+                summary: "{{ $$value | printf \"%.0f\" }}°C on average over half an hour."
 
             # SMART, from smartctl-exporter on both machines.
             - alert: DiskSmartFailing
@@ -787,15 +863,18 @@ configs:
               labels:
                 severity: critical
               annotations:
-                summary: "{{ $$labels.instance }} {{ $$labels.device }}: SMART says the disk is failing, check the backups"
+                title: "Disk failing: {{ $$labels.instance }} {{ $$labels.device }}"
+                summary: "The disk's own check (SMART) says it is failing. Check the backups now."
 
             - alert: DiskSectorsReallocated
               expr: increase(smartctl_device_attribute{attribute_name=~"Reallocated_Sector_Ct|Current_Pending_Sector|Offline_Uncorrectable",attribute_value_type="raw"}[24h]) > 0
               for: 15m
               labels:
                 severity: warning
+                quiet: "yes"
               annotations:
-                summary: "{{ $$labels.instance }} {{ $$labels.device }}: {{ $$labels.attribute_name }} grew in the last day"
+                title: "Disk wearing out: {{ $$labels.instance }} {{ $$labels.device }}"
+                summary: "{{ $$labels.attribute_name }} grew in the last day."
 
         # From ~/ops/metrics/backup.prom, written by hosts/debian/backup/backup.sh
         # at the end of every run (textfile collector on node-exporter).
@@ -807,7 +886,8 @@ configs:
               labels:
                 severity: none
               annotations:
-                summary: always firing; Alertmanager routes it to healthchecks.io as a heartbeat
+                title: "Heartbeat"
+                summary: "Always firing; Alertmanager routes it to healthchecks.io."
 
             # From ~/ops/metrics/host.prom (hosts/debian/host-metrics), every 30 min.
             - alert: RebootRequired
@@ -815,16 +895,22 @@ configs:
               for: 1h
               labels:
                 severity: warning
+                quiet: "yes"
               annotations:
-                summary: a kernel or library update has waited over 3 days for a reboot — sudo reboot over ssh -t homelab
+                title: "Mini PC wants a reboot"
+                summary: "A kernel or library update has waited over 3 days."
+                run: "ssh -t homelab sudo reboot"
 
             - alert: AptUpgradesPending
               expr: homelab_apt_upgradable_packages{instance="homelab"} > 0
               for: 7d
               labels:
                 severity: warning
+                quiet: "yes"
               annotations:
-                summary: apt upgrades pending for a week (Docker is not unattended) — sudo apt full-upgrade
+                title: "Updates waiting on the mini PC"
+                summary: "{{ $$value }} packages, for a week. Docker never updates by itself."
+                run: "ssh -t homelab sudo apt full-upgrade"
 
             - alert: HostMetricsMissing
               expr: absent(homelab_apt_upgradable_packages{instance="homelab"})
@@ -832,7 +918,9 @@ configs:
               labels:
                 severity: warning
               annotations:
-                summary: host.prom is not being read — is the host-metrics timer installed?
+                title: "No update or reboot info"
+                summary: "host.prom has not been read for 2 hours."
+                run: "systemctl --user status host-metrics.timer"
 
             - alert: BackupFailed
               expr: homelab_backup_last_exit_code{instance="homelab"} != 0
@@ -840,7 +928,9 @@ configs:
               labels:
                 severity: warning
               annotations:
-                summary: the last nightly backup to the NAS failed — journalctl --user -u homelab-backup
+                title: "Mini PC backup failed"
+                summary: "Last night's copy to the NAS did not finish."
+                run: "journalctl --user -u homelab-backup -n 50"
 
             - alert: BackupStale
               expr: time() - homelab_backup_last_success_timestamp_seconds{instance="homelab"} > 30 * 3600
@@ -848,7 +938,9 @@ configs:
               labels:
                 severity: warning
               annotations:
-                summary: no successful backup to the NAS in over 30 hours
+                title: "Mini PC backup is old"
+                summary: "No successful copy to the NAS in over 30 hours."
+                run: "journalctl --user -u homelab-backup -n 50"
 
             - alert: NasBackupFailed
               expr: homelab_nas_backup_last_exit_code{instance="homelab"} != 0
@@ -856,7 +948,9 @@ configs:
               labels:
                 severity: warning
               annotations:
-                summary: the nightly NAS backup (Immich, accounts, Jellyfin config) failed — journalctl --user -u homelab-nas-backup
+                title: "NAS backup failed"
+                summary: "Photos, accounts and Jellyfin settings were not copied last night."
+                run: "journalctl --user -u homelab-nas-backup -n 50"
 
             - alert: NasBackupStale
               expr: time() - homelab_nas_backup_last_success_timestamp_seconds{instance="homelab"} > 30 * 3600
@@ -864,7 +958,9 @@ configs:
               labels:
                 severity: warning
               annotations:
-                summary: no successful NAS backup to the mini PC in over 30 hours — the photos have one copy
+                title: "NAS backup is old"
+                summary: "No successful copy in over 30 hours. New photos exist only on the NAS."
+                run: "journalctl --user -u homelab-nas-backup -n 50"
 
             - alert: BackupMetricsMissing
               expr: absent(homelab_backup_last_run_timestamp_seconds{instance="homelab"}) or absent(homelab_nas_backup_last_run_timestamp_seconds{instance="homelab"})
@@ -872,7 +968,9 @@ configs:
               labels:
                 severity: warning
               annotations:
-                summary: backup.prom or nas-backup.prom is not being read — are both backup timers installed?
+                title: "Backup status unknown"
+                summary: "Neither success nor failure has been reported for 2 hours."
+                run: "systemctl --user list-timers"
 
             - alert: RestoreDrillFailed
               expr: homelab_restore_drill_last_exit_code{instance="homelab"} != 0
@@ -880,7 +978,9 @@ configs:
               labels:
                 severity: warning
               annotations:
-                summary: the weekly restore drill failed — a backup did not restore (homelab_restore_drill_target_ok == 0 says which); errors in ~/ops/restore-drill/errors
+                title: "Backup restore test failed"
+                summary: "A backup did not restore this week."
+                run: "ls -t ~/ops/restore-drill/errors | head"
 
             - alert: RestoreDrillStale
               expr: time() - homelab_restore_drill_last_success_timestamp_seconds{instance="homelab"} > 8 * 86400
@@ -888,7 +988,9 @@ configs:
               labels:
                 severity: warning
               annotations:
-                summary: no fully successful restore drill in over 8 days — is the homelab-restore-drill timer running?
+                title: "Backup restore test is late"
+                summary: "No fully successful test in over 8 days."
+                run: "systemctl --user status homelab-restore-drill.timer"
 
             - alert: NasDeployFailed
               expr: homelab_nas_deploy_last_exit_code{instance="homelab"} != 0
@@ -896,7 +998,9 @@ configs:
               labels:
                 severity: warning
               annotations:
-                summary: a NAS app deploy failed (label app says which); it stays on its previous commit — journalctl --user -u homelab-nas-deploy
+                title: "{{ $$labels.app }} did not update on the NAS"
+                summary: "It stays on its previous version."
+                run: "journalctl --user -u homelab-nas-deploy -n 50"
 
             - alert: NasDeployLoopStale
               expr: time() - homelab_nas_deploy_last_check_timestamp_seconds{instance="homelab"} > 3600
@@ -904,7 +1008,41 @@ configs:
               labels:
                 severity: warning
               annotations:
-                summary: the NAS deploy loop has not looked at main for an hour — pushes to cinema, memories, accounts, nas-agents are not shipping
+                title: "NAS updates have stopped"
+                summary: "Nothing has checked for new versions in an hour."
+                run: "systemctl --user status homelab-nas-deploy.timer"
+
+            # From ~/ops/metrics/box-deploy.prom (hosts/debian/box-deploy).
+            - alert: BoxDeployFailed
+              expr: homelab_box_deploy_last_exit_code{instance="homelab"} != 0
+              for: 1m
+              labels:
+                severity: warning
+              annotations:
+                title: "{{ $$labels.app }} did not update on the mini PC"
+                summary: "The previous version was put back."
+                run: "journalctl --user -u homelab-box-deploy -n 50"
+
+            - alert: BoxScriptsDrift
+              expr: homelab_box_deploy_drift{instance="homelab"} == 1
+              for: 1d
+              labels:
+                severity: warning
+                quiet: "yes"
+              annotations:
+                title: "{{ $$labels.app }} differs from GitHub"
+                summary: "What runs on the mini PC has not matched main for a day."
+                run: "~/ops/box-deploy/box-deploy.sh --status"
+
+            - alert: BoxDeployLoopStale
+              expr: time() - homelab_box_deploy_last_check_timestamp_seconds{instance="homelab"} > 3600
+              for: 10m
+              labels:
+                severity: warning
+              annotations:
+                title: "Mini PC updates have stopped"
+                summary: "Nothing has compared its scripts with GitHub in an hour."
+                run: "systemctl --user status homelab-box-deploy.timer"
 
   # No dollar signs in here: compose would read them as variables.
   fritz_exporter_py:
@@ -1003,10 +1141,11 @@ configs:
     content: |
       route:
         receiver: telegram
-        group_by: [alertname, instance]
-        group_wait: 30s
-        group_interval: 5m
-        repeat_interval: 12h
+        # One message per kind of problem: ten sites down is one message, not ten.
+        group_by: [alertname]
+        group_wait: 1m
+        group_interval: 10m
+        repeat_interval: 24h
         routes:
           # Dead man's switch. Watchdog always fires, so healthchecks.io gets a ping
           # every ~5 minutes for as long as the box, Prometheus and Alertmanager all
@@ -1016,6 +1155,44 @@ configs:
             group_wait: 0s
             group_interval: 1m
             repeat_interval: 5m
+          - matchers: [severity="critical"]
+            receiver: telegram
+            group_wait: 10s
+            repeat_interval: 4h
+          # Chores: no sound, once a week.
+          - matchers: [quiet="yes"]
+            receiver: telegram-quiet
+            repeat_interval: 7d
+            mute_time_intervals: [night]
+          # Only what cannot wait rings at night. The rest comes at 08:00 if still true.
+          - matchers: [severity="warning"]
+            receiver: telegram
+            mute_time_intervals: [night]
+
+      time_intervals:
+        - name: night
+          time_intervals:
+            - times:
+                - {start_time: "23:00", end_time: "24:00"}
+                - {start_time: "00:00", end_time: "08:00"}
+              location: Europe/Rome
+
+      # One cause, one message.
+      inhibit_rules:
+        - source_matchers: [alertname="HostDown"]
+          target_matchers: [alertname=~"HostMetricsMissing|BackupMetricsMissing"]
+        - source_matchers: [alertname="NasDown"]
+          target_matchers: [alertname=~"NasBackupFailed|NasBackupStale|NasDeployFailed|BackupFailed|BackupStale"]
+        - source_matchers: [alertname="NasDown"]
+          target_matchers: [alertname="PublicSiteDown", service=~"Cinema|Memories|Accounts"]
+        - source_matchers: [alertname="BackupFailed"]
+          target_matchers: [alertname="BackupStale"]
+        - source_matchers: [alertname="NasBackupFailed"]
+          target_matchers: [alertname="NasBackupStale"]
+        - source_matchers: [alertname="RestoreDrillFailed"]
+          target_matchers: [alertname="RestoreDrillStale"]
+        - source_matchers: [alertname="CoolingWeak"]
+          target_matchers: [alertname="CPUHot"]
 
       receivers:
         - name: healthchecks
@@ -1024,15 +1201,23 @@ configs:
               send_resolved: false
         - name: telegram
           telegram_configs:
-            - bot_token: ${ALERT_TELEGRAM_BOT_TOKEN:?set ALERT_TELEGRAM_BOT_TOKEN in the Dokploy Environment tab}
+            - &telegram
+              bot_token: ${ALERT_TELEGRAM_BOT_TOKEN:?set ALERT_TELEGRAM_BOT_TOKEN in the Dokploy Environment tab}
               chat_id: ${ALERT_TELEGRAM_CHAT_ID:?set ALERT_TELEGRAM_CHAT_ID in the Dokploy Environment tab}
               send_resolved: true
-              # Plain text: a summary with a < in it would break HTML parsing.
-              parse_mode: ""
+              # With HTML, Alertmanager escapes what the labels bring in.
+              parse_mode: HTML
               message: |-
-                {{ if eq .Status "firing" }}🔴{{ else }}✅{{ end }} {{ .CommonLabels.alertname }} ({{ .CommonLabels.instance }})
-                {{ range .Alerts }}{{ .Annotations.summary }}
+                {{ range .Alerts.Firing }}{{ if eq .Labels.severity "critical" }}🔴{{ else if eq .Labels.quiet "yes" }}🔵{{ else }}🟠{{ end }} <b>{{ .Annotations.title }}</b>
+                {{ .Annotations.summary }}{{ if .Annotations.run }}
+                <code>{{ .Annotations.run }}</code>{{ end }}
+
+                {{ end }}{{ range .Alerts.Resolved }}✅ <b>Solved:</b> {{ .Annotations.title }}
                 {{ end }}
+        - name: telegram-quiet
+          telegram_configs:
+            - <<: *telegram
+              disable_notifications: true
 
   json_exporter_yml:
     content: |

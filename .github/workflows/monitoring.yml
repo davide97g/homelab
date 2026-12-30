@@ -46,6 +46,9 @@ jobs:
           HEALTHCHECKS_PING_URL: https://hc-ping.com/ci
         run: docker compose -f docker-compose.yml config --quiet
 
+      - name: Alert rules do what they say
+        run: ./check-alerts.sh
+
   deploy:
     needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
