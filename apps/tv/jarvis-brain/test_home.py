@@ -49,6 +49,23 @@ class HomeTest(unittest.TestCase):
         self.assertEqual(datetime.fromtimestamp(home.next_time(friday, "giorni feriali", friday)), datetime(2027, 3, 29, 7, 30))
         self.assertIsNone(home.next_time(friday, "mai", friday))
 
+    def test_adopts_the_timers_of_the_voice(self):
+        began = time.time() - 60
+        said = time.strftime("%H:%M:%S", time.localtime(began + 10))
+        answer = {"timer": [{"detto": said, "secondi": 600, "nome": "pasta"}]}
+        with mock.patch.object(home, "ask_claude", return_value=answer):
+            self.assertEqual(len(self.home.adopt(began, [])["timer"]), 1)
+            self.assertEqual(self.home.adopt(began, [])["timer"], [])  # already here
+        self.assertAlmostEqual(self.home.data["reminders"]["1"]["at"], began + 610, delta=2)
+        answer["timer"][0]["secondi"] = 5  # rang during the call
+        with mock.patch.object(home, "ask_claude", return_value=answer), \
+                mock.patch.object(home.time, "time", return_value=began + 200):
+            self.assertEqual(self.home.adopt(began, [])["timer"], [])
+
+    def test_old_news_is_dropped(self):
+        self.home.say("vecchio", hours=0)
+        self.assertEqual(self.said(), [])
+
     def test_night(self):
         for hour, night in ((22, False), (23, True), (3, True), (8, False)):
             self.assertEqual(home.is_night(["23:00", "08:00"], datetime(2027, 1, 1, hour)), night)

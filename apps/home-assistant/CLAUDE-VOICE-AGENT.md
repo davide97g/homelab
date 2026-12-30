@@ -33,6 +33,36 @@ its limits.
   Needs UDP 28930 and 28932 from the LAN, and one pairing: `systemctl --user kill
   --kill-whom=main -s USR1 jarvis-line`, then hold both volume buttons on the Dot for 2 seconds.
 
+- **It remembers the last calls.** Each call leaves a title, a summary and its words in
+  `~/.local/state/jarvis-line/calls`. The first request of the next call reaches Claude with
+  the last 5 of the last 60 minutes (`history_calls`, `history_minutes` in `settings.json`),
+  through `jarvis-line/hook.py`. The voice on the call knows nothing by itself: it asks the
+  session, so "tornando a quella cosa di prima" takes a few seconds more.
+- **It calls back.** What Claude finishes after a call is over is said on the Dot; if it ends
+  in a question ("Lo pubblico?") the Dot opens a call. The news is spoken into the voice's
+  microphone, marked as automatic and without the question itself: speech recognition loses
+  question marks, and "lo pubblico" would pass for a yes.
+- **Code by voice.** The session clones the repositories of `davide97g` with `gh`, gives each
+  job to a subagent in its own worktree, and pushes to the default branch only after a yes.
+  The rules are in `apps/tv/jarvis-line/CLAUDE.md`. `gh` must be signed in on the box.
+- Claude must be started by the service, not from an SSH shell: there it cannot tell whether
+  the computer is locked and refuses what is asked by voice. After `tmux kill-session -t
+  jarvis-line`, `systemctl --user restart jarvis-line`.
+
+Both ways of talking share `apps/tv/jarvis-brain/home.py` (`/mcp/home`):
+
+- **Timers, reminders** and the **shopping list**, which is Home Assistant's own
+  (`custom_components/jarvis/api.py` opens only the to-do services, only to this box). The
+  voice on a call has a timer of its own that ends with the call, and says so; when the call
+  closes, the ones still running are taken over here and do ring.
+- **Speaking first**: Alertmanager's alerts, in Italian (`ALERTS`; Telegram still gets them
+  all), and what Radarr and Sonarr import. Held from 23:00 to 08:00, dropped after a day.
+- **Scenes**: `trova_scena` reads a film's subtitles from Jellyfin and asks Sonnet for the
+  minute, 5 to 8 s; up to a minute the first time for a very large file.
+- **Climate**: the Daikin units' local API. Addresses are in `settings.climate_hosts` of
+  `~/.local/state/jarvis-brain/home.json`. The plug that feeds the homelab is not a tool, on
+  purpose.
+
 What follows is the pipeline, used when the line is down:
 
 - **Like a phone call.** After the wake word the microphone stays open until Davide says

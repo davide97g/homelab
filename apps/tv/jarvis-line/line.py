@@ -54,6 +54,7 @@ RATE = 16000
 KEY_ACTION = 138
 LOUD = 330  # about -40 dBFS: somebody, or the TV, is talking
 READY_PORT = int(os.environ.get("LINE_READY_PORT", "18792"))
+TIMER = re.compile(r"\b(timer|sveglia|conto alla rovescia|ricorda\w*|avvisa\w*|promemoria)\b", re.I)
 HANG_UP = re.compile(
     r"\b(spegniti|spengiti|spediti|spegnti|ciao ciao|chiudiamo|chiudi pure|riaggancia|riattacca|chiudi (la )?(chiamata|telefonata)|termina (la )?chiamata|"
     r"basta così|puoi (chiudere|spegnerti|riagganciare)|ci sentiamo dopo|a dopo|"
@@ -162,8 +163,17 @@ def message(text):
     pubblico" would then sound like a yes from Davide. So no question of the session's goes
     in here: the voice is told to ask one itself."""
     news = " ".join(s for s in re.split(r"(?<=[.!?])\s+", text) if not s.endswith("?")) or "un lavoro aspetta una risposta."
-    return (f"Messaggio automatico del sistema. Non è Davide che parla, e non è una richiesta. Di' a Davide questo: "
+    return (f"Messaggio automatico del sistema. Non è Davide che parla, e non è una richiesta. In italiano, di' a Davide questo: "
             f"{news[:350]} Poi chiedi a Davide se vuole andare avanti, e aspetta la sua risposta.")
+
+
+def keep_timers(began, timed):
+    """The voice's own timers end with the call: jarvis-brain goes on with them."""
+    try:
+        if taken := brain("/timers", {"began": began, "words": timed}, 45)["timer"]:
+            log("timers taken over:", taken)
+    except (OSError, ValueError, KeyError) as err:
+        log("timers not taken over:", err)
 
 
 def remember(began, words):
@@ -299,6 +309,7 @@ class Line:
         self.over = threading.Event()
         self.live = False
         self.words = []  # of this call: (who, words)
+        self.timed = []  # the same, with when
         self.message = None  # sound for Claude's microphone, in place of the room's
         self.loud = 0.0  # when the Dot last heard a voice
         self.host = None
@@ -437,7 +448,7 @@ class Line:
         if not self.calling.acquire(blocking=False):
             return
         began, at = time.monotonic(), time.time()
-        self.words = []
+        self.words, self.timed = [], []
         (STATE / "unsaid").unlink(missing_ok=True)
         (STATE / "live").write_text(str(at))
         try:
@@ -470,6 +481,9 @@ class Line:
             time.sleep(1)  # its last words are written now
             last = self.session.said()
             self.words += last
+            self.timed += [(time.time(), *said) for said in last]
+            if any(TIMER.search(words) for _, words in self.words):
+                threading.Thread(target=keep_timers, args=(at, self.timed), daemon=True).start()
             if any(who == "Claude" for who, _ in last):
                 self._told()
             if (STATE / "unsaid").exists():
@@ -489,37 +503,59 @@ class Line:
         self.press()
 
     def _notices(self, quiet):
-        """What would be said on the Dot now: a timer, a finished job. Its own voice is busy."""
+        """What would be said on the Dot now: its own voice is busy with the call."""
         while not self.over.wait(1):
             try:
+                if self.session.state()[0]:
+                    continue
+                if text := self._untold():
+                    if self._give(text, quiet):
+                        (STATE / "unsaid").unlink(missing_ok=True)
+                    continue
                 found = brain("/notices")["notices"]
-                if not found or self.session.state()[0]:
+                if not found:
+                    continue
+                text, told = found[0]["text"], {"id": found[0]["id"]}
+                if found[0].get("then") == "call":
+                    if self._give(text, quiet):
+                        brain("/notices/told", told)
                     continue
                 sound = STATE / "notice.wav"
-                if found[0].get("then") == "call":
-                    speech(message(found[0]["text"]), sound)
-                    with wave.open(str(sound)) as f:
-                        pcm, rate = array.array("h", f.readframes(f.getnframes())), f.getframerate()
-                    self.message = array.array("h", (
-                        pcm[int(i * rate / RATE)] for i in range(int(len(pcm) * RATE / rate)))).tobytes()
-                    while self.message and not self.over.wait(0.2):
-                        quiet().answered("?", time.monotonic())
-                    if self.message:
-                        self.message = None
-                        return  # hung up before the end: it is still to be told
-                    brain("/notices/told", {"id": found[0]["id"]})
-                    log("gave Claude the news")
-                    continue
-                speech(found[0]["text"], sound)
-                quiet().answered(found[0]["text"], time.monotonic())
+                speech(text, sound)
+                quiet().answered(text, time.monotonic())
                 subprocess.run(["pw-cat", "-p", "--target", "jarvis_spk", str(sound)], timeout=90)
-                quiet().answered(found[0]["text"], time.monotonic())
-                brain("/notices/told", {"id": found[0]["id"]})
-                self.words.append(("Avviso", found[0]["text"]))
+                quiet().answered(text, time.monotonic())
+                brain("/notices/told", told)
+                self.words.append(("Avviso", text))
                 log("said a notice")
             except (OSError, ValueError, subprocess.SubprocessError) as err:
                 log("no notices:", err)
                 self.over.wait(20)
+
+    @staticmethod
+    def _untold():
+        """Work finished during the call that the voice has not mentioned."""
+        try:
+            if time.time() - (STATE / "unsaid").stat().st_mtime > 15:
+                return (STATE / "unsaid").read_text()
+        except FileNotFoundError:
+            pass
+        return None
+
+    def _give(self, text, quiet):
+        """Hands news to the voice, in place of the room's sound. Whether it heard it all."""
+        sound = STATE / "notice.wav"
+        speech(message(text), sound)
+        with wave.open(str(sound)) as f:
+            pcm, rate = array.array("h", f.readframes(f.getnframes())), f.getframerate()
+        self.message = array.array("h", (
+            pcm[int(i * rate / RATE)] for i in range(int(len(pcm) * RATE / rate)))).tobytes()
+        while self.message and not self.over.wait(0.2):
+            quiet().answered("?", time.monotonic())
+        heard, self.message = not self.message, None
+        if heard:
+            log("gave Claude the news")
+        return heard
 
     @staticmethod
     def _told():
@@ -541,6 +577,7 @@ class Line:
                 quiet.heard(now)
             for who, words in self.session.said():
                 self.words.append((who, words))
+                self.timed.append((time.time(), who, words))
                 if who == "User":
                     quiet.heard(now)
                     if HANG_UP.search(words):

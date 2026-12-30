@@ -174,6 +174,7 @@ class Home:
             self.data.update(json.loads(STATE.read_text()))
         self.data["settings"] = {**SETTINGS, **self.data["settings"]}
         self.keys = {}
+        self.rung = []
         self.spoken = {}  # alert: when it was last said, for the ones that come and go
         self.arrived = {}  # title: [number of files, when the last one came]
         self._save()
@@ -186,17 +187,20 @@ class Home:
 
     # --- notices
 
-    def say(self, text, then=None, wait=True):
-        """`then` "call": opens a call after it, for an answer. `wait`: not at night."""
+    def say(self, text, then=None, wait=True, hours=24):
+        """`then` "call": opens a call after it, for an answer. `wait`: not at night. After
+        `hours` it is old news: the Dot may have been off."""
         with self.lock:
             self.data["notices"] = [*self.data["notices"], {
-                "id": str(uuid.uuid4()), "text": text[:700], "then": then, "wait": wait, "at": time.time()}][-10:]
+                "id": str(uuid.uuid4()), "text": text[:700], "then": then, "wait": wait, "at": time.time(),
+                "until": time.time() + hours * 3600}][-10:]
             self._save()
 
     def pending(self):
         with self.lock:
             night = is_night(self.data["settings"]["night"], datetime.now())
-            return [n for n in self.data["notices"] if not (night and n["wait"])]
+            return [n for n in self.data["notices"]
+                    if n.get("until", 0) > time.time() and not (night and n["wait"])]
 
     def told(self, notice):
         with self.lock:
@@ -389,6 +393,35 @@ class Home:
             "numeri che contano\"}.", words[-12000:], BRIEF_MODEL, 40)
         return {"title": str(found["titolo"])[:80], "summary": str(found["riassunto"])[:500]}
 
+    def adopt(self, began, words):
+        """The voice on a call keeps timers of its own, which end with the call. Takes over the
+        ones still running. words: [[when, who, what]]."""
+        lines = "\n".join(f"[{time.strftime('%H:%M:%S', time.localtime(at))}] "
+                          f"{'Davide' if who == 'User' else 'Assistente'}: {said}" for at, who, said in words)
+        found = ask_claude(
+            "Leggi una telefonata tra Davide e il suo assistente. Elenca i timer e i promemoria a tempo che Davide ha "
+            "chiesto, tranne quelli già suonati e quelli che Davide ha chiesto di annullare. L'assistente può dire che a "
+            "chiamata chiusa il timer si ferma o non suona: ignoralo, vale lo stesso. Chiudere la chiamata non annulla "
+            "niente. Conta solo un timer che l'assistente ha accettato (partito, impostato, fatto): il microfono sente "
+            "anche la TV, e se l'assistente non l'ha preso per sé non è di Davide. Rispondi solo con JSON: "
+            '{"timer": [{"detto": "HH:MM:SS della frase di Davide", "secondi": durata da quel momento, '
+            '"nome": "per cosa, o vuoto"}]}. Se non ce ne sono: {"timer": []}.', lines[-8000:], BRIEF_MODEL, 40)
+        taken = []
+        for timer in found.get("timer") or []:
+            said = datetime.combine(datetime.fromtimestamp(began), datetime.strptime(timer["detto"], "%H:%M:%S").time())
+            if said.timestamp() < began - 60:
+                said += timedelta(days=1)  # past midnight
+            at = said.timestamp() + float(timer["secondi"])
+            name = " ".join(str(timer.get("nome") or "").split())[:60]
+            with self.lock:
+                # Asked through the session, it is already here, or has just rung.
+                known = [r["at"] for r in self.data["reminders"].values()] + self.rung
+                if not 0 < float(timer["secondi"]) <= 86400 or at < time.time() - 60 or any(abs(at - k) < 45 for k in known):
+                    continue
+                taken.append(self._add({"at": at, "repeat": "mai", "timer": True, "name": name,
+                                        "text": f"Il timer {name} è finito." if name else "Il timer è finito."}))
+        return {"timer": taken}
+
     # --- what runs all the time
 
     def due(self, now):
@@ -396,8 +429,10 @@ class Home:
             for number, reminder in list(self.data["reminders"].items()):
                 if reminder["at"] > now:
                     continue
+                self.rung = [*self.rung, reminder["at"]][-20:]
                 late = now - reminder["at"] > 300  # the box was off
-                self.say(reminder["text"] + (" Era per prima, scusa il ritardo." if late else ""), wait=False)
+                self.say(reminder["text"] + (" Era per prima, scusa il ritardo." if late else ""), wait=False,
+                         hours=0.25 if reminder["timer"] else 12)
                 if again := next_time(reminder["at"], reminder["repeat"], now):
                     reminder["at"] = again
                 else:
