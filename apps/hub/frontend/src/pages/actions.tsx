@@ -40,8 +40,8 @@ export function ActionsPage() {
   }, [tick]);
 
   const containerActions = catalog?.actions.filter((a) => a.target === "container") ?? [];
-  // The NAS sync pair is driven by the switch on its own card.
-  const other = catalog?.actions.filter((a) => a.target !== "container" && !a.id.startsWith("nas-sync.")) ?? [];
+  // The NAS sync pair is driven by the switch on its own card, the Echo Dot by its page.
+  const other = catalog?.actions.filter((a) => a.target !== "container" && !a.id.startsWith("nas-sync.") && !a.id.startsWith("echo.")) ?? [];
 
   return (
     <div className="space-y-5">

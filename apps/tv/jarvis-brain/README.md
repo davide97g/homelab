@@ -17,6 +17,7 @@ How it behaves is in [CLAUDE-VOICE-AGENT.md](../../home-assistant/CLAUDE-VOICE-A
 | `GET /notices`, `POST /notices/told`, `/notices/add` | Home Assistant and the line: what is to be said aloud |
 | `POST /brief` | the line: a title and a summary for a finished call |
 | `POST /timers` | the line: takes over timers still running when a call ends |
+| `POST /settings` | `echo-control`, for the hub's page: the quiet hours |
 | `GET /healthz` | `echo-metrics` and `install.sh` |
 
 State and settings are in `~/.local/state/jarvis-brain/home.json`: `night` (when it does not speak

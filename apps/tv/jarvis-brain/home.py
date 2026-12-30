@@ -185,6 +185,15 @@ class Home:
         part.write_text(json.dumps(self.data, ensure_ascii=False, indent=1))
         part.replace(STATE)
 
+    def set_night(self, hours):
+        """When not to speak first, from the hub's page. Two equal times: never quiet."""
+        if not (isinstance(hours, list) and len(hours) == 2
+                and all(isinstance(h, str) and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", h) for h in hours)):
+            raise ValueError("night: two times, like 23:00")
+        with self.lock:
+            self.data["settings"]["night"] = hours
+            self._save()
+
     # --- notices
 
     def say(self, text, then=None, wait=True, hours=24):

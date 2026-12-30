@@ -1,10 +1,12 @@
-// The contract between the server and the browser. Types only: no imports, no
-// runtime, nothing that can be executed.
+// The contract between the server and the browser. Types only: no runtime,
+// nothing that can be executed (the one import is a type too).
 //
 // The frontend imports this file directly through the `@wire` Vite alias rather
 // than keeping a parallel copy. mediarr-dash hand-mirrors its types between
 // server/src/services/types.ts and frontend/src/lib/api.ts, and nothing catches
 // a drift; that is survivable for one payload and not for this many.
+
+import type { Look, MomentId } from "./echo/patterns.js";
 
 /** Four states, because `warn` is not `down`: a machine answering with bad
  *  numbers is a different problem from a machine not answering. */
@@ -516,7 +518,7 @@ export type ActionRisk = "low" | "medium" | "high";
 
 /** What kind of thing the action needs pointing at, so the page can render the
  *  right control without knowing any action by name. */
-export type ActionTargetKind = "container" | "dokploy" | "none";
+export type ActionTargetKind = "container" | "dokploy" | "echo" | "none";
 
 export type ActionDef = {
   id: string;
@@ -910,4 +912,33 @@ export type EchoStatus = {
   };
   /** Home network addresses: they open at home or over Tailscale. */
   links: { homeAssistant: string; dot: string };
+  /** What can be changed from the page, or null when echo-control is not there. */
+  control: EchoControl | null;
+};
+
+/** What lights the ring: a pattern of the hub's, one of Davide's own designs by
+ *  name, or null for Amazon's. */
+export type EchoLook = Look | { name: string } | null;
+
+export type EchoControl = {
+  stale: boolean;
+  reachable: boolean;
+  /** The Dot takes changes only from a client its button has approved, once. */
+  approved: boolean;
+  /** "waiting" while the button is awaited, or why it did not work. */
+  pairing: string | null;
+  looks: Partial<Record<MomentId, EchoLook>>;
+  /** Davide's own designs, name to text. */
+  designs: Record<string, string>;
+  dot: Record<string, number>;
+  waits: Record<string, number>;
+  night: [string, string];
+};
+
+/** The target of `echo.change`, as JSON. Only what changed. */
+export type EchoChange = {
+  looks?: Partial<Record<MomentId, EchoLook>>;
+  dot?: Record<string, number>;
+  waits?: Record<string, number>;
+  night?: [string, string];
 };

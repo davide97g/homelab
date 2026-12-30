@@ -70,6 +70,13 @@ class HomeTest(unittest.TestCase):
         for hour, night in ((22, False), (23, True), (3, True), (8, False)):
             self.assertEqual(home.is_night(["23:00", "08:00"], datetime(2027, 1, 1, hour)), night)
 
+    def test_night_is_changed_from_the_page(self):
+        self.home.set_night(["22:30", "07:15"])
+        self.assertEqual(home.Home().data["settings"]["night"], ["22:30", "07:15"])
+        for bad in (None, ["22:30"], ["24:00", "08:00"], ["22:30", 8]):
+            with self.assertRaises(ValueError):
+                self.home.set_night(bad)
+
     def test_night_holds_alerts_not_timers(self):
         self.home.data["settings"]["night"] = ["00:00", "24:00"]
         self.home.say("avviso")

@@ -50,6 +50,9 @@ services:
       # creates it as davide (uid 1000, the same as `node` here) -- if Docker
       # gets there first it makes it root-owned and neither side can write.
       - ${NAS_SYNC_HOST_DIR:-/home/davide/ops/xfer-nas/control}:/nas-sync
+      # The Echo Dot's requests and state (hosts/debian/echo-control). Same rule:
+      # its install.sh creates the directory first.
+      - ${ECHO_CONTROL_HOST_DIR:-/home/davide/ops/echo-control/io}:/echo-control
     networks:
       - monitoring
       - docker-proxy

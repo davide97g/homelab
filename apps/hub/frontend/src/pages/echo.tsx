@@ -1,6 +1,9 @@
+import { frames } from "@patterns";
 import type { EchoPartId, EchoStatus } from "@wire";
 import { ArrowUpRight, Check, Copy } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { CallSettings, Lights, lookFrames, Pairing, Sound, Voices } from "@/components/echo/controls";
+import { Dot } from "@/components/echo/ring";
 import { CardHeading, FieldLabel } from "@/components/primitives";
 import { Button } from "@/components/ui/button";
 import { usePoll } from "@/hooks/use-poll";
@@ -14,11 +17,16 @@ const SATELLITE = "assist_satellite.echo_dot_3_079005_assist_satellite";
 /** The Echo Dot in one place: is it well, what can be said to it, what can be
  *  changed and where, and every page that belongs to it.
  *
- *  Read-only like the rest of the hub. The settings are changed by voice or in
- *  the file on the box, and this page shows the values in force. */
+ *  The changes go through the hub's one write path, as `echo.change`, to the
+ *  echo-control service on the box (hosts/debian/echo-control). Without it the
+ *  page still shows everything, and the settings in force to read. */
 export function EchoPage() {
   const load = useCallback((signal: AbortSignal) => fetchEcho(signal), []);
-  const { data, error } = usePoll<EchoStatus>(load, 10_000);
+  // Quicker while the Dot's button is awaited: that is a minute spent looking here.
+  const [every, setEvery] = useState(10_000);
+  const { data, error, refresh } = usePoll<EchoStatus>(load, every);
+  const wanted = data?.control?.pairing === "waiting" ? 1_500 : 10_000;
+  if (wanted !== every) setEvery(wanted);
 
   if (!data) {
     return (
@@ -31,13 +39,22 @@ export function EchoPage() {
   return (
     <div className="space-y-4">
       <Hero data={data} />
+      {data.control && (
+        <>
+          <Pairing control={data.control} onChanged={refresh} />
+          <Lights control={data.control} onChanged={refresh} />
+        </>
+      )}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
+          {data.control && <CallSettings control={data.control} onChanged={refresh} />}
           <Phrases />
           <Links data={data} />
         </div>
         <div className="flex flex-col gap-4">
+          {data.control && <Sound control={data.control} onChanged={refresh} />}
+          <Voices homeAssistant={data.links.homeAssistant} />
           <Chain data={data} />
           <Settings data={data} />
         </div>
@@ -92,9 +109,15 @@ function stateOf(data: EchoStatus): State {
 function Hero({ data }: { data: EchoStatus }) {
   const state = stateOf(data);
   const last = data.lastCall;
+  const look = data.control?.looks.call;
+  const designs = data.control?.designs;
+  const call = useMemo(
+    () => lookFrames(look, designs ?? {}) ?? frames({ style: "rainbow", colours: [], speed: 2 }),
+    [JSON.stringify(look), designs],
+  );
   return (
     <section className="neu hero-glow grid items-center gap-6 p-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-9 sm:p-8">
-      <Dot ring={state.ring} className="mx-auto w-40 sm:w-48" />
+      <Dot frames={state.ring === "call" ? call : null} alarm={state.ring === "bad"} className="mx-auto w-40 sm:w-48" />
       <div className="min-w-0 space-y-6">
         <div className="space-y-1.5">
           <h2 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">{state.title}</h2>
@@ -135,54 +158,6 @@ function Figure({ label, value, note }: { label: string; value: React.ReactNode;
         {note && <span className="text-muted-foreground ml-2 text-xs font-normal">{note}</span>}
       </dd>
     </div>
-  );
-}
-
-/** The Dot from above: fabric edge, light ring, the four buttons. The ring is
- *  lit when the real one is. */
-function Dot({ ring, className }: { ring: State["ring"]; className?: string }) {
-  const light = ring === "call" ? "var(--chart-2)" : ring === "bad" ? "var(--tone-bad)" : null;
-  return (
-    <svg viewBox="0 0 200 200" className={className} aria-hidden>
-      <defs>
-        <radialGradient id="echo-top" cx="42%" cy="34%" r="75%">
-          <stop offset="0" stopColor="oklch(0.36 0 0)" />
-          <stop offset="1" stopColor="oklch(0.22 0 0)" />
-        </radialGradient>
-        <pattern id="echo-fabric" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <rect width="4" height="4" fill="oklch(0.3 0 0)" />
-          <circle cx="2" cy="2" r="1" fill="oklch(0.42 0 0)" />
-        </pattern>
-      </defs>
-      {light && <circle cx="100" cy="100" r="86" fill="none" stroke={light} strokeWidth="16" opacity="0.16" />}
-      <circle cx="100" cy="100" r="92" fill="url(#echo-fabric)" />
-      <circle cx="100" cy="100" r="81" fill="oklch(0.17 0 0)" />
-      <circle
-        cx="100"
-        cy="100"
-        r="78"
-        fill="none"
-        stroke={light ?? "oklch(0.4 0 0)"}
-        strokeWidth="5"
-        className={cn(ring === "call" && "animate-pulse")}
-      />
-      <circle cx="100" cy="100" r="73" fill="url(#echo-top)" />
-      <g stroke="oklch(0.72 0 0)" strokeWidth="3" strokeLinecap="round" fill="none">
-        <path d="M100 47v14M93 54h14" />
-        <path d="M93 146h14" />
-        <circle cx="146" cy="100" r="5" />
-        <circle cx="54" cy="100" r="7.5" />
-        <path d="M49 105l10-10" />
-      </g>
-      {[
-        [80, 80],
-        [120, 80],
-        [80, 120],
-        [120, 120],
-      ].map(([x, y]) => (
-        <circle key={`${x}-${y}`} cx={x} cy={y} r="1.6" fill="oklch(0.12 0 0)" />
-      ))}
-    </svg>
   );
 }
 
@@ -312,15 +287,17 @@ function Settings({ data }: { data: EchoStatus }) {
   ];
   return (
     <section className="neu flex flex-1 flex-col p-5">
-      <CardHeading title="Settings in force" subtitle="Changes apply at once, no restart." />
-      <dl className="divide-border mt-3 divide-y">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex items-baseline justify-between gap-4 py-2.5">
-            <dt className="text-muted-foreground text-sm">{label}</dt>
-            <dd className="tnum text-sm font-medium">{value ?? "—"}</dd>
-          </div>
-        ))}
-      </dl>
+      <CardHeading title={data.control ? "Other ways to change it" : "Settings in force"} />
+      {!data.control && (
+        <dl className="divide-border mt-3 divide-y">
+          {rows.map(([label, value]) => (
+            <div key={label} className="flex items-baseline justify-between gap-4 py-2.5">
+              <dt className="text-muted-foreground text-sm">{label}</dt>
+              <dd className="tnum text-sm font-medium">{value ?? "—"}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <div className="mt-auto space-y-2 pt-4">
         <FieldLabel>By voice, said as an order</FieldLabel>
         <p lang="it" className="text-[15px] leading-snug">
@@ -331,7 +308,7 @@ function Settings({ data }: { data: EchoStatus }) {
         <FieldLabel className="pt-2">On the Dot's own page, at home only</FieldLabel>
         <ul className="-mx-2 grid sm:grid-cols-2">
           <LinkItem label="Wake word" note="engine and word" href={`${data.links.dot}/#/wake`} />
-          <LinkItem label="Everything else" note="Wi-Fi, sound, lights" href={`${data.links.dot}/`} />
+          <LinkItem label="Everything else" note="Wi-Fi, sources, updates" href={`${data.links.dot}/`} />
         </ul>
       </div>
     </section>

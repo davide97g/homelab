@@ -1,0 +1,12 @@
+[Unit]
+Description=The Echo Dot's settings, changed from the hub
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 -B %h/ops/echo-control/echo-control.py
+Restart=always
+RestartSec=5
+MemoryMax=200M
+
+[Install]
+WantedBy=default.target

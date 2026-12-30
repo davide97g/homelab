@@ -92,6 +92,9 @@ export const config = {
   /** ~/ops/xfer-nas/control on the box, bind-mounted: the NAS sync's switch and
    *  the state nas-sync.sh writes. See hosts/debian/nas-sync. */
   nasSyncDir: process.env.NAS_SYNC_DIR ?? "/nas-sync",
+  /** ~/ops/echo-control/io on the box, bind-mounted: requests to the Echo Dot
+   *  and its state. See hosts/debian/echo-control. */
+  echoControlDir: process.env.ECHO_CONTROL_DIR ?? "/echo-control",
 
   /** The *arr and qBittorrent endpoints the media pages read and the media
    *  actions write to. Every one of these is blank until scripts/collect-env.sh

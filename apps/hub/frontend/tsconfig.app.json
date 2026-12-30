@@ -25,11 +25,15 @@
       ],
       "@wire": [
         "../server/src/wire.ts"
+      ],
+      "@patterns": [
+        "../server/src/echo/patterns.ts"
       ]
     }
   },
   "include": [
     "src",
-    "../server/src/wire.ts"
+    "../server/src/wire.ts",
+    "../server/src/echo/patterns.ts"
   ]
 }

@@ -5,6 +5,7 @@ import { arrCommand, arrConfigured, dokployDeploy, qbitAll, qbitConfigured } fro
 import { setTunnel, vpnConfigured } from "../media/vpn.js";
 import { bypassAdguard } from "../dns/failover.js";
 import { fritzConfigured } from "../dns/fritz.js";
+import { changeEcho, echoControlConfigured, pairEcho } from "../echo/control.js";
 import { nasSyncConfigured, setNasSync } from "../nas-sync.js";
 import type { ActionDef, ActionRisk, ActionTargetKind } from "../wire.js";
 import { Denied } from "./denied.js";
@@ -58,6 +59,11 @@ const nasSyncAvailable = () =>
         ok: false,
         why: "nas-sync is not installed on the box, or ~/ops/xfer-nas/control is not mounted — see hosts/debian/nas-sync",
       } as const);
+
+const echoAvailable = () =>
+  echoControlConfigured()
+    ? ({ ok: true } as const)
+    : ({ ok: false, why: "echo-control is not installed on the box, or its io directory is not mounted" } as const);
 
 async function container(target: string, command: "start" | "stop" | "restart"): Promise<string> {
   // Resolved against the live list, so a name the browser invented cannot reach
@@ -237,6 +243,31 @@ export const ACTIONS: Record<string, Definition> = {
     replayable: false,
     available: nasSyncAvailable,
     run: () => setNasSync(false),
+  },
+
+  // The Echo Dot's page. Its Save button is the confirmation, and both can be
+  // sent twice without harm.
+  "echo.change": {
+    id: "echo.change",
+    label: "Change the Echo Dot",
+    description: "The light ring, the volume and the other settings of the Echo Dot's page.",
+    risk: "low",
+    confirm: false,
+    target: "echo",
+    replayable: false,
+    available: echoAvailable,
+    run: changeEcho,
+  },
+  "echo.pair": {
+    id: "echo.pair",
+    label: "Connect to the Echo Dot",
+    description: "Asks the Dot to approve the mini PC. Nothing happens until its action button is pressed.",
+    risk: "low",
+    confirm: false,
+    target: "none",
+    replayable: false,
+    available: echoAvailable,
+    run: pairEcho,
   },
 
   "dokploy.redeploy": {

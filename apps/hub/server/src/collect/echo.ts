@@ -1,5 +1,6 @@
 import { Cache } from "../cache.js";
 import { config } from "../config.js";
+import { echoControl } from "../echo/control.js";
 import { instant } from "../prom/client.js";
 import type { EchoPartId, EchoStatus } from "../wire.js";
 
@@ -23,7 +24,7 @@ function duration(s: number): string {
 const clock = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
-async function assemble(): Promise<EchoStatus> {
+async function assemble(): Promise<Omit<EchoStatus, "control">> {
   const rows = await instant(`{__name__=~"homelab_echo_.+",instance="homelab"}`);
   const value = (name: string, label?: string, is?: string): number | null => {
     const row = rows.find(
@@ -71,6 +72,9 @@ async function assemble(): Promise<EchoStatus> {
   };
 }
 
-export function echoStatus(): Promise<EchoStatus> {
-  return cache.get("echo", assemble);
+/** The metrics are cached; the control state is a small file and is read each
+ *  time, so what was just saved shows at once. */
+export async function echoStatus(): Promise<EchoStatus> {
+  const [status, control] = await Promise.all([cache.get("echo", assemble), echoControl()]);
+  return { ...status, control };
 }

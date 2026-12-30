@@ -15,6 +15,9 @@ export default defineConfig({
     alias: {
       "@": resolve(import.meta.dirname, "src"),
       "@wire": resolve(import.meta.dirname, "../server/src/wire.ts"),
+      // Code, not types: the ring's patterns are drawn by the same function in the
+      // preview and on the Dot. The file imports nothing.
+      "@patterns": resolve(import.meta.dirname, "../server/src/echo/patterns.ts"),
     },
   },
   server: {
