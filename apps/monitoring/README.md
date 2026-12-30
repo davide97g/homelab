@@ -567,20 +567,36 @@ residence benefit.
 ## Alerts
 
 Rules are defined in Prometheus and, since 2026-11-23, delivered: Prometheus hands firing alerts
-to `homelab-alertmanager`, which sends them to Telegram (one message per alert name and instance,
-again every 12 h while it keeps firing, and a ✅ when it resolves). The bot and chat come from
+to `homelab-alertmanager`, which sends them to Telegram:
+
+| | Which | Sound | At night (23:00 to 08:00) | Again after |
+|---|---|---|---|---|
+| 🔴 | `severity: critical` | yes | yes | 4 h |
+| 🟠 | `severity: warning` | yes | waits for 08:00 | 24 h |
+| 🔵 | also `quiet: "yes"`: chores such as a reboot | no | waits for 08:00 | 7 days |
+
+One message per kind of problem, whatever it hits: ten sites down is one message. `inhibit_rules` keep
+the consequences quiet (NAS down hides its backups, deploys and sites). A message is the `title`, the
+`summary` and, if there is one, the command to `run`; a new rule needs the first two. After an edit,
+`./build.py && ./check-alerts.sh` (needs Docker; CI runs it too).
+ The bot and chat come from
 `ALERT_TELEGRAM_BOT_TOKEN` and `ALERT_TELEGRAM_CHAT_ID` in the Dokploy Environment tab; the deploy
 refuses to start without them. They are the same bot and chat Jellyseerr uses (`davide_jelly_bot`,
 the **Jellyfin** group, see `docs/media-pipeline.md`), so alerts land next to the media news. The rules are also under Grafana → Alerting → Prometheus rules.
 
 `HostDown`, `EthernetLinkFlapping`, `EthernetErrors`, `MemoryPressure`, `DiskFillingUp`,
-`CPUHot`, `SmartPlugDown`. `HostDown` and `EthernetLinkFlapping` exist because of the September 2026 suspend
+`CPUHot`, `CoolingWeak`, `SmartPlugDown`. `HostDown` and `EthernetLinkFlapping` exist because of the September 2026 suspend
 problem — if the box ever goes to sleep again, this is what notices.
 
 `MemoryPressure` and `DiskFillingUp` carry an explicit `instance="homelab"` for the same reason
 the dashboard does: the NAS reports the same metric names.
 
-The NAS has its own group: `NasDown`, `NasPoolFillingUp`, `NasRaidDegraded`, `NasDiskHot`.
+The NAS has its own group: `NasDown`, `NasPoolFillingUp`, `NasRaidDegraded`, `NasCpuHot`. `DiskHot` covers the disks of both.
+
+Temperatures are judged on averages, never on the instant value: the Ryzen touches 95°C in any burst
+by design. `CPUHot` is a 15 minute average over 90 for half an hour; `CoolingWeak` is over 70 while the
+chip draws under 20 W, which means the fan or dust.
+
 `NasPoolFillingUp` sits close to firing by design — `/volume1` is at 82 % and only gets fuller.
 
 The backup has its own group, read from `~/ops/metrics/backup.prom` through node-exporter's

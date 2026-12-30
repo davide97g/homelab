@@ -1,0 +1,34 @@
+# promtool test, run by check-alerts.sh. The temperature rules are the ones easy to get wrong.
+rule_files: [rules.yml]
+evaluation_interval: 1m
+tests:
+- interval: 1m
+  name: short bursts to 95 stay silent, 80 minutes at 95 does not
+  input_series:
+  - {series: 'node_hwmon_temp_celsius{instance="homelab",job="node",chip="k",sensor="temp1"}', values: '50x20 95x20 50x40 95x80 50x30'}
+  - {series: 'node_hwmon_chip_names{instance="homelab",job="node",chip="k",chip_name="k10temp"}', values: '1x200'}
+  - {series: 'node_hwmon_temp_celsius{instance="homelab",job="node",chip="wifi",sensor="temp1"}', values: '99x200'}
+  - {series: 'homelab:power_package_watts{instance="homelab"}', values: '50x200'}
+  alert_rule_test:
+  - {eval_time: 45m, alertname: CPUHot, exp_alerts: []}
+  - {eval_time: 100m, alertname: CPUHot, exp_alerts: []}
+  - eval_time: 155m
+    alertname: CPUHot
+    exp_alerts:
+    - exp_labels: {instance: homelab, severity: warning}
+      exp_annotations: {title: "Mini PC hot for over half an hour", summary: "The CPU averages 95°C. Something heavy is still running.", run: "docker stats --no-stream"}
+  - {eval_time: 155m, alertname: CoolingWeak, exp_alerts: []}
+- interval: 1m
+  name: hot and idle is a cooling fault
+  input_series:
+  - {series: 'node_hwmon_temp_celsius{instance="homelab",job="node",chip="k",sensor="temp1"}', values: '78x60'}
+  - {series: 'node_hwmon_chip_names{instance="homelab",job="node",chip="k",chip_name="k10temp"}', values: '1x60'}
+  - {series: 'node_hwmon_power_watt{instance="homelab",job="node",chip="g"}', values: '12x60'}
+  - {series: 'node_hwmon_chip_names{instance="homelab",job="node",chip="g",chip_name="amdgpu"}', values: '1x60'}
+  - {series: 'smartctl_device_temperature{instance="nas",device="sda",temperature_type="current"}', values: '58x100'}
+  alert_rule_test:
+  - eval_time: 50m
+    alertname: CoolingWeak
+    exp_alerts:
+    - exp_labels: {instance: homelab, severity: warning}
+      exp_annotations: {title: "Mini PC is not cooling well", summary: "78°C on average with little work to do. Check the fan, dust and vents."}
