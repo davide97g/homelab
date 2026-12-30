@@ -7,11 +7,14 @@
 # page, so there is no CORS to configure, the session cookie is same-origin by
 # construction, and the Cloudflare Tunnel has exactly one thing to point at.
 
+# mem_limit: about twice the highest use seen in the 14 days to 2026-12-30, so a leak
+# restarts one container instead of eating the box.
 services:
   hub:
     build: .
     image: ${HUB_IMAGE:-homelab-hub:latest}
     container_name: homelab-hub
+    mem_limit: 512m
     restart: unless-stopped
     # Dokploy writes its Environment tab to .env beside this file. In the
     # fallback deploy (deploy.py --direct) it is ~/hub/.env on the box instead.
@@ -82,6 +85,7 @@ services:
   docker-proxy:
     image: wollomatic/socket-proxy:1.14.0
     container_name: hub-docker-proxy
+    mem_limit: 256m
     restart: unless-stopped
     # The image runs as nobody and cannot read the socket without the host's
     # docker group. That gid is host-specific -- `getent group docker | cut -d: -f3`
