@@ -3,8 +3,14 @@
 Your own voice assistant, local except for the model: Claude, through
 [jarvis-brain](CLAUDE-VOICE-AGENT.md).
 
+Its page, with the state, the phrases and every link: `https://monitoring.davideghiotto.it/echo`.
+
+"Hey Jarvis" on the Echo Dot opens a real Claude voice call
+([`jarvis-line`](../tv/jarvis-line/)). The pipeline below is what the iPhone app uses, and the
+Dot when the line is down:
+
 ```
-"Alexa, …" ──▶ Echo Dot ──ESPHome──▶ Home Assistant ──▶ Parakeet (speech → text)
+"Hey Jarvis" ──▶ Echo Dot ──ESPHome──▶ Home Assistant ──▶ Parakeet (speech → text)
 (echo-dot-assist)                         │
  HA iPhone app ──────────────────────────▶│──▶ JARVIS integration ──▶ jarvis-server :8787
                                           │                           (Claude + TV, Jellyfin,
@@ -45,7 +51,7 @@ ssh -t homelab 'sudo ufw allow from 192.168.15.0/24 to any port 8123 proto tcp'
 
 Echo Dot 3rd gen (2018, D9N29T, `donut`, MT8516) becomes an ESPHome voice satellite with
 [echo-dot-assist](https://github.com/Gamer92000/echo-dot-assist). Bootrom unlock over USB on
-test pads, Fire OS 6574.1 flashed, Alexa replaced by a small daemon. Wake word "Alexa", on the
+test pads, Fire OS 6574.1 flashed, Alexa replaced by a small daemon. Wake word "Hey Jarvis", on the
 device. Never set it up in the Alexa app: an OTA can close the unlock.
 
 ## Deploy

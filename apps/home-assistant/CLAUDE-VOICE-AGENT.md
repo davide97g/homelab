@@ -3,6 +3,20 @@
 Say the wake word to the Echo Dot and talk to a Claude session (Opus 5.6) that lives on
 the mini PC, knows the state of the homelab and can drive the TV.
 
+Everything at hand, on one page: **`https://monitoring.davideghiotto.it/echo`** (state, what to
+say, settings, links, what to do when it fails).
+
+| Piece | Where | Its docs |
+|---|---|---|
+| Echo Dot 3 | `192.168.15.167`, settings at `:28931` | [README](README.md#the-echo-dot) |
+| Home Assistant, Parakeet, Piper | `http://debian.local:8123` | [README](README.md) |
+| The line: the Claude voice call | user service `jarvis-line` | [README](../tv/jarvis-line/README.md) |
+| The brain: timers, alerts, climate | user service `jarvis-brain` | [README](../tv/jarvis-brain/README.md) |
+| State for the hub's page | user timer `echo-metrics` | [README](../../hosts/debian/echo-metrics/README.md) |
+
+On a call the path is Dot, Home Assistant (which only places the call), line, Claude. This is
+the other path, the pipeline, used when the line is down or switched off:
+
 ```
 Echo Dot (hassmic, ESPHome)      wake word, microphones, speaker
   └─ Home Assistant :8123        Parakeet (speech to text), Piper paola (text to speech)
@@ -93,6 +107,9 @@ A change to `custom_components/jarvis` needs `docker restart homeassistant` afte
 Dokploy replaces the checkout, and the running container keeps the old mount, now empty.
 
 ## Wake word
+
+In use: **microWakeWord, "Hey Jarvis"**. Home Assistant's own wake word selector shows none;
+ignore it, the choice is on the Dot's page.
 
 | Engine (the Dot's settings page, Wake word › Engine) | "Jarvis"? | Trade-off |
 |---|---|---|

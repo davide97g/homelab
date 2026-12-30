@@ -19,6 +19,8 @@ The pieces:
 - [`jarvis-tv/`](jarvis-tv/) — the Android TV launcher. Kotlin, plain Views, ~3.5 MB.
 - [`jarvis-server/`](jarvis-server/) — Node on the mini PC. Serves the phone webapp,
   transcribes, asks OpenAI, pushes the answer to the TV.
+- [`jarvis-line/`](jarvis-line/) and [`jarvis-brain/`](jarvis-brain/) — the voice on the Echo Dot:
+  the Claude call, and what it keeps in mind between calls. Services on the mini PC.
 - [`jarvis-ios/`](jarvis-ios/) — Telecomando, the iPhone remote. SwiftUI, home Wi-Fi only.
 - [`tv-preview/`](tv-preview/) — the home screen mocked in a browser at the TV's real
   1920×1080 surface, so design changes are judged without a build + install round trip.

@@ -1,0 +1,7 @@
+[Unit]
+Description=Write the Echo Dot's state for node-exporter
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/ops/echo-metrics/echo-metrics.py
+TimeoutStartSec=30

@@ -11,7 +11,7 @@ history from before the merge, under `apps/`.
 | [`apps/`](apps/) | The projects: [cinema](apps/cinema/), [hub](apps/hub/), [monitoring](apps/monitoring/), [tv](apps/tv/), [local-ai](apps/local-ai/), [adguard](apps/adguard/), [memories](apps/memories/), [accounts](apps/accounts/), [site](apps/site/), [status](apps/status/) |
 | [`stacks/`](stacks/) | Plain compose and config stacks: [mediarr](stacks/mediarr/), [swarm](stacks/swarm/) |
 | [`docs/`](docs/) | Runbooks: [porting to the homelab](docs/porting-to-homelab.md), [media pipeline](docs/media-pipeline.md), [observability plan](docs/observability-plan.md), [web apps](docs/web-apps.md), [where every secret lives](docs/secrets.md) |
-| [`hosts/`](hosts/) | Per-host notes and installers: [the NAS](hosts/nas.md); for the box, [firewall](hosts/debian/firewall/), [backup](hosts/debian/backup/), [nas-backup](hosts/debian/nas-backup/), [restore-drill](hosts/debian/restore-drill/), [nas-deploy](hosts/debian/nas-deploy/), [nas-sync](hosts/debian/nas-sync/), [host-metrics](hosts/debian/host-metrics/) |
+| [`hosts/`](hosts/) | Per-host notes and installers: [the NAS](hosts/nas.md); for the box, [firewall](hosts/debian/firewall/), [backup](hosts/debian/backup/), [nas-backup](hosts/debian/nas-backup/), [restore-drill](hosts/debian/restore-drill/), [nas-deploy](hosts/debian/nas-deploy/), [nas-sync](hosts/debian/nas-sync/), [host-metrics](hosts/debian/host-metrics/), [echo-metrics](hosts/debian/echo-metrics/) |
 | [`cloudflare/`](cloudflare/) | Tunnel ingress for both tunnels, applied with [`tools/cloudflare`](tools/cloudflare/) |
 | [`hardware/`](hardware/) | The 3D-printed [M6 stand](hardware/m6-stand/) |
 | `.env` | Credentials, gitignored. [`.env.example`](.env.example) lists the keys |
@@ -37,6 +37,7 @@ On the box, `~` is laid out as:
 | Monitoring: Prometheus, Grafana, Loki | `apps/monitoring` | mini PC, Dokploy; agents on the NAS | none, Grafana at `http://debian:3001` | push to `main`; NAS agents too, via [nas-deploy](hosts/debian/nas-deploy/) |
 | JARVIS on the TV | `apps/tv` | Philips TV and mini PC | via Access | server: push to `main`. APK: `scripts/deploy-tv.sh` |
 | Home Assistant, the voice hub (Parakeet, Piper, JARVIS agent; Echo Dot satellite) | `apps/home-assistant` | mini PC, Dokploy | none, `http://debian.local:8123` | push to `main` |
+| Echo Dot by voice: a Claude call on "Hey Jarvis", timers, alerts out loud ([how it works](apps/home-assistant/CLAUDE-VOICE-AGENT.md)) | `apps/tv/jarvis-line`, `apps/tv/jarvis-brain` | mini PC, user services | none; its page is `monitoring.davideghiotto.it/echo` | each folder's `install.sh` |
 | Status page: public uptime, 90 days | `apps/status` | Cloudflare Worker; probes and publisher on the mini PC | `status.davideghiotto.it` | `apps/status/worker/deploy.sh` |
 | Landing page: the homelab explained simply | `apps/site` | mini PC, `~/homelab-site` | `homelab.davideghiotto.it` | `apps/site/deploy/deploy.sh` |
 | Dirette YouTube: Ciamioncino Ring Road | `apps/youtube-live` | mini PC, Dokploy | none | [local image and OBS recording](apps/youtube-live/) |
