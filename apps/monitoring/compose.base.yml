@@ -328,10 +328,29 @@ services:
         target: /etc/grafana/provisioning/dashboards/homelab.yml
       - source: grafana_dashboard_overview_json
         target: /var/lib/grafana/dashboards/homelab-overview.json
+      - source: grafana_dashboard_traffic_json
+        target: /var/lib/grafana/dashboards/homelab-traffic.json
       - source: grafana_dashboard_logs_json
         target: /var/lib/grafana/dashboards/homelab-logs.json
     networks:
       - monitoring
+
+  # Traefik's metrics, and nothing else, for Prometheus. They live on Traefik's internal
+  # :8080 on dokploy-network, where every public app sits. Putting Prometheus there would
+  # show it, without a login, to all of them; this only lets one path through.
+  traefik-metrics:
+    image: nginx:1.30.9-alpine
+    container_name: homelab-traefik-metrics
+    mem_limit: 64m
+    restart: unless-stopped
+    configs:
+      - source: traefik_metrics_conf
+        target: /etc/nginx/conf.d/default.conf
+    networks:
+      - monitoring
+      - dokploy-network
+    security_opt:
+      - no-new-privileges:true
 
   # Probes the public hostnames for the status page (job blackbox-public).
   blackbox:
@@ -393,6 +412,9 @@ networks:
   # but Alloy.
   docker-proxy:
     internal: true
+  # Dokploy's, shared with Traefik and the apps. Only traefik-metrics joins it.
+  dokploy-network:
+    external: true
 
 configs:
   prometheus_yml:
@@ -515,6 +537,14 @@ configs:
               replacement: homelab
             - target_label: __address__
               replacement: json-exporter:7979
+
+        # Requests, errors and response times of the Dokploy apps with a domain.
+        - job_name: traefik
+          scrape_interval: 30s
+          static_configs:
+            - targets: ["traefik-metrics:9180"]
+              labels:
+                instance: homelab
 
         - job_name: fritzbox
           scrape_interval: 30s
@@ -860,6 +890,65 @@ configs:
                 title: "Disk wearing out: {{ $$labels.instance }} {{ $$labels.device }}"
                 summary: "{{ $$labels.attribute_name }} grew in the last day."
 
+        # Things nobody meant to leave running. Backtested over the 14 days to 2026-12-30:
+        # none of these would have fired for a container, and no container restarted more
+        # than 4 times in 30 minutes, deploys included.
+        - name: runaway-alerts
+          interval: 60s
+          rules:
+            - alert: RunawayContainer
+              expr: sum by (instance, name) (rate(container_cpu_usage_seconds_total{name!=""}[15m])) > 0.5
+              for: 2h
+              labels:
+                severity: warning
+                quiet: "yes"
+              annotations:
+                title: "{{ $$labels.name }} has been busy for 2 hours"
+                summary: "It uses {{ $$value | printf \"%.1f\" }} CPU cores on {{ $$labels.instance }}. Fine if you started something long."
+                run: "docker logs --tail 50 {{ $$labels.name }}"
+
+            # From ~/ops/metrics/units.prom (hosts/debian/host-metrics), every 5 min.
+            - alert: RunawayProcess
+              expr: sum by (instance, unit) (rate(homelab_unit_cpu_seconds_total[30m])) > 0.5
+              for: 2h
+              labels:
+                severity: warning
+                quiet: "yes"
+              annotations:
+                title: "A program has been busy for 2 hours"
+                summary: "{{ $$labels.unit }} uses {{ $$value | printf \"%.1f\" }} CPU cores on the mini PC, outside Docker. Maybe a forgotten test."
+                run: "systemd-cgtop -n 1 -b --order=cpu | head"
+
+            - alert: ContainerRestartLoop
+              expr: changes(max by (instance, name) (container_start_time_seconds{name!=""})[30m:1m]) > 5
+              labels:
+                severity: warning
+              annotations:
+                title: "{{ $$labels.name }} keeps restarting"
+                summary: "{{ $$value }} restarts in 30 minutes on {{ $$labels.instance }}."
+                run: "docker logs --tail 50 {{ $$labels.name }}"
+
+            # The kernel's own counter: it also covers a container that hit its mem_limit.
+            - alert: OutOfMemoryKill
+              expr: increase(node_vmstat_oom_kill[15m]) > 0
+              labels:
+                severity: warning
+              annotations:
+                title: "Something ran out of memory on {{ $$labels.instance }}"
+                summary: "The kernel had to kill a process in the last 15 minutes."
+                run: "journalctl -k --since -30min | grep -i oom"
+
+            - alert: UnitCpuMetricsStale
+              expr: time() - node_textfile_mtime_seconds{instance="homelab",file=~".*/units.prom"} > 3600
+              for: 10m
+              labels:
+                severity: warning
+                quiet: "yes"
+              annotations:
+                title: "Forgotten programs are not being watched"
+                summary: "CPU use outside Docker has not been measured for an hour."
+                run: "systemctl --user status unit-cpu.timer"
+
         # From ~/ops/metrics/backup.prom, written by hosts/debian/backup/backup.sh
         # at the end of every run (textfile collector on node-exporter).
         - name: backup-and-host-alerts
@@ -1203,6 +1292,21 @@ configs:
             - <<: *telegram
               disable_notifications: true
 
+  # No dollar signs in here either, except nginx's own, doubled.
+  traefik_metrics_conf:
+    content: |
+      server {
+        listen 9180;
+        access_log off;
+        # Looked up on each request: Traefik gets a new address when Dokploy recreates it.
+        resolver 127.0.0.11 valid=30s;
+        location = /metrics {
+          set $$traefik dokploy-traefik;
+          proxy_pass http://$$traefik:8080/metrics;
+        }
+        location / { return 404; }
+      }
+
   json_exporter_yml:
     content: |
       # Maps the Tasmota ENERGY object onto Prometheus metrics.
@@ -1412,6 +1516,10 @@ configs:
   grafana_dashboard_overview_json:
     content: |
 __DASHBOARD_OVERVIEW__
+
+  grafana_dashboard_traffic_json:
+    content: |
+__DASHBOARD_TRAFFIC__
 
   grafana_dashboard_logs_json:
     content: |

@@ -14,7 +14,11 @@ node-exporter's textfile collector reads it, and Prometheus fires:
 | `AptUpgradesPending` | something upgradable for 7 days |
 | `HostMetricsMissing` | the file is not being read |
 
-Clearing them is the manual pass in the root README (*Host*, Patching): `ssh -t homelab`, then
+`unit-cpu.sh` (user timer, every 5 min, no sudo) writes `~/ops/metrics/units.prom`: CPU seconds per
+systemd unit, containers excluded because cAdvisor has those. It feeds `RunawayProcess`, over half a
+core for 2 hours, which is how a browser forgotten by a test session shows up.
+
+Clearing the first two is the manual pass in the root README (*Host*, Patching): `ssh -t homelab`, then
 `sudo apt full-upgrade` and `sudo reboot`.
 
 ```sh

@@ -32,3 +32,40 @@ tests:
     exp_alerts:
     - exp_labels: {instance: homelab, severity: warning}
       exp_annotations: {title: "Mini PC is not cooling well", summary: "78°C on average with little work to do. Check the fan, dust and vents."}
+- interval: 1m
+  name: busy for hours fires, busy for an hour does not
+  input_series:
+  - {series: 'container_cpu_usage_seconds_total{instance="homelab",name="stuck"}', values: '0+54x240'}
+  - {series: 'container_cpu_usage_seconds_total{instance="homelab",name="build"}', values: '0+240x60 14400x180'}
+  - {series: 'homelab_unit_cpu_seconds_total{instance="homelab",unit="chrome.scope"}', values: '0+48x240'}
+  alert_rule_test:
+  - {eval_time: 60m, alertname: RunawayContainer, exp_alerts: []}
+  - eval_time: 180m
+    alertname: RunawayContainer
+    exp_alerts:
+    - exp_labels: {instance: homelab, name: stuck, severity: warning, quiet: "yes"}
+      exp_annotations: {title: "stuck has been busy for 2 hours", summary: "It uses 0.9 CPU cores on homelab. Fine if you started something long.", run: "docker logs --tail 50 stuck"}
+  - eval_time: 180m
+    alertname: RunawayProcess
+    exp_alerts:
+    - exp_labels: {instance: homelab, unit: chrome.scope, severity: warning, quiet: "yes"}
+      exp_annotations: {title: "A program has been busy for 2 hours", summary: "chrome.scope uses 0.8 CPU cores on the mini PC, outside Docker. Maybe a forgotten test.", run: "systemd-cgtop -n 1 -b --order=cpu | head"}
+- interval: 1m
+  name: a crash loop and an OOM kill fire, three deploys do not
+  input_series:
+  - {series: 'container_start_time_seconds{instance="homelab",name="loop"}', values: '0+60x40'}
+  - {series: 'container_start_time_seconds{instance="homelab",name="deploy"}', values: '1x10 2x10 3x20'}
+  - {series: 'node_vmstat_oom_kill{instance="homelab",job="node"}', values: '4x20 5x40'}
+  alert_rule_test:
+  - eval_time: 35m
+    alertname: ContainerRestartLoop
+    exp_alerts:
+    - exp_labels: {instance: homelab, name: loop, severity: warning}
+      exp_annotations: {title: "loop keeps restarting", summary: "29 restarts in 30 minutes on homelab.", run: "docker logs --tail 50 loop"}
+  - {eval_time: 15m, alertname: OutOfMemoryKill, exp_alerts: []}
+  - eval_time: 25m
+    alertname: OutOfMemoryKill
+    exp_alerts:
+    - exp_labels: {instance: homelab, job: node, severity: warning}
+      exp_annotations: {title: "Something ran out of memory on homelab", summary: "The kernel had to kill a process in the last 15 minutes.", run: "journalctl -k --since -30min | grep -i oom"}
+  - {eval_time: 50m, alertname: OutOfMemoryKill, exp_alerts: []}

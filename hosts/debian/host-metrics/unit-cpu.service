@@ -1,0 +1,6 @@
+[Unit]
+Description=Write CPU use per systemd unit for node-exporter
+
+[Service]
+Type=oneshot
+ExecStart=%h/ops/host-metrics/unit-cpu.sh

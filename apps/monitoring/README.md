@@ -584,6 +584,17 @@ the consequences quiet (NAS down hides its backups, deploys and sites). A messag
 refuses to start without them. They are the same bot and chat Jellyseerr uses (`davide_jelly_bot`,
 the **Jellyfin** group, see `docs/media-pipeline.md`), so alerts land next to the media news. The rules are also under Grafana → Alerting → Prometheus rules.
 
+`RunawayContainer`, `RunawayProcess`, `ContainerRestartLoop` and `OutOfMemoryKill` catch what nobody
+meant to leave running. The process one needs `units.prom`, from
+[`hosts/debian/host-metrics`](../../hosts/debian/host-metrics).
+
+### Traefik
+
+Requests, errors and response times per Dokploy app, on the **Homelab Traffic** dashboard. Traefik's own
+file is not in this repo (`/etc/dokploy/traefik/traefik.yml`, edited through Dokploy): it needs the
+`metrics: prometheus:` block, added 2026-12-30. The `traefik` target down means that block is gone or
+Traefik is. Reloading Traefik takes every Dokploy app offline for some seconds.
+
 `HostDown`, `EthernetLinkFlapping`, `EthernetErrors`, `MemoryPressure`, `DiskFillingUp`,
 `CPUHot`, `CoolingWeak`, `SmartPlugDown`. `HostDown` and `EthernetLinkFlapping` exist because of the September 2026 suspend
 problem — if the box ever goes to sleep again, this is what notices.
