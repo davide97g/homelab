@@ -457,6 +457,18 @@ xcodebuild -project Telecomando.xcodeproj -scheme Telecomando -configuration Rel
 xcrun devicectl device install app --device <udid> build/Build/Products/Release-iphoneos/Telecomando.app
 ```
 
+TestFlight ("Telecomando DG" in App Store Connect, internal testers only, so no Apple review). Raise
+`CURRENT_PROJECT_VERSION` in `project.yml` first; the group "Family" gets every new build by itself:
+
+```sh
+xcodegen generate
+xcodebuild archive -project Telecomando.xcodeproj -scheme Telecomando -configuration Release \
+  -destination 'generic/platform=iOS' -archivePath build/Telecomando.xcarchive \
+  -allowProvisioningUpdates DEVELOPMENT_TEAM=<team>
+xcodebuild -exportArchive -archivePath build/Telecomando.xcarchive \
+  -exportOptionsPlist Support/ExportOptions.plist -exportPath build/export -allowProvisioningUpdates
+```
+
 UI tests: `node UITests/fake-server.mjs`, then the scheme's tests, on a simulator with a Dynamic
 Island. A simulator only ever talks to that fake server, never to the real TV.
 The TV answers 500 for the icons of sideloaded apps and Prime Video; those show an initial. Its
