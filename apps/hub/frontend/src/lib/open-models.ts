@@ -104,10 +104,10 @@ export const MODELS: OpenModel[] = [
       host: "box",
       precision: "q4",
       tokS: 17,
-      note: "qwen4:35b-a3b-q4 (unsloth UD-Q4_K_XL, 36 GB) in Ollama, 42/42 layers on the iGPU, ~175 tok/s prefill",
+      note: "qwen4:35b-a3b-abl-q4 (SC117 abliterated UD-Q4_K_XL, 36 GB) in Ollama, 42/42 layers on the iGPU, ~175 tok/s prefill",
     },
     notes: [
-      "Running on the box today as qwen4:35b-a3b-q4. Good one-shot coding quality, too slow for an interactive agent loop.",
+      "Running on the box today as qwen4:35b-a3b-abl-q4, the abliterated (uncensored) build since 2026-12-15. The coding eval ran on the stock build: good one-shot quality, too slow for an interactive agent loop.",
       "The n-gram embedding is a lookup table: in GGUF it sits in its own shard and can stay in CPU memory, which is why 36 GB of weights run on a 26.5 GiB iGPU.",
       "Thinking is on by default (reasoning_effort high); \"off\" disables it.",
     ],
