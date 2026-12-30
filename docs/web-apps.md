@@ -59,6 +59,10 @@ taster, `play.html?taster`). Built like touchgrass: plain compose in `~/isoworld
 container `isoworld-web`, `nginx:1.30.9-alpine`, read-only, default `bridge`) bound to
 `127.0.0.1:8798`, tunnel straight to it, not behind Access. A release is that repo's
 `deploy/deploy.sh` (build on the Mac, rsync, nginx reload). No CI.
+`mirage.davideghiotto.it` is the landing page and waiting list of the game Mirage, added 2026-12-24, repo folder
+`~/personal/projects/mirage`, folder `sito/`. Plain compose in `~/mirage-sito` (container `mirage-sito`, Bun, read-only)
+bound to `127.0.0.1:8815`, tunnel straight to it, not behind Access. The list is SQLite in `~/mirage-sito/dati`, secrets in
+`~/mirage-sito/.env` (Resend). A release is that folder's `deploy/deploy.sh`. No CI.
 `nimbus.davideghiotto.it` is a website proposal for Nimbus Pub (Vicenza), added 2026-11-17, repo
 `~/personal/projects/nimbus` (Astro, local only). Built like touchgrass: plain compose in `~/nimbus`
 (project `nimbus`, container `nimbus-web`, `nginx:1.30.9-alpine`, read-only, default `bridge`) bound to
@@ -94,18 +98,6 @@ tunnel straight to it, not behind Access. No data. A release is that repo's `dep
 compose in `~/homelab-site` (project `homelab-site`, container `homelab-site-web`, `nginx:1.30.9-alpine`,
 read-only, default `bridge`) bound to `127.0.0.1:8803`, tunnel straight to it, not behind Access. No data,
 no build. A release is `apps/site/deploy/deploy.sh` (rsync, nginx reload). No CI.
-`chatspace.davideghiotto.it` is [Chatspace](https://github.com/davide97g/chatspace) (private), chat-only
-workspaces whose data model the assistant designs, added 2026-11-25: compose app `chatspace-mvsfdp`
-(composeId `dQikKwwEDuMfUwn4nblQE`) in project `chatspace`, compose path `./deploy/compose.yml`, branch
-`main`. One Bun container (Hono API + the built React app, headless Claude Code via the Agent SDK with
-`CLAUDE_CODE_OAUTH_TOKEN`, built-in tools limited to web search/fetch) bound to `127.0.0.1:8804`, tunnel
-straight to it, no Traefik domain, not behind Access. Postgres 17 beside it (volume `chatspace-pg`, one
-schema per workspace, picked up by the nightly `pg_dumpall`); uploads and agent sessions on the
-`chatspace-data` volume. Personal deployment: `AUTH_MODE=code`, `OPEN_SIGNUP=true` — anyone signs in with
-any email and the fixed code `000000`, no mail is sent; change `AUTH_CODE` or switch back to magic links
-(`AUTH_MODE=magic-link` + SMTP) before sharing it. Secrets in its Dokploy Environment tab. Geocoding goes
-to the public Nominatim (1 req/s, cached); map tiles are OpenStreetMap's. No CI; a release is one
-`compose.deploy` call (`DOKPLOY_COMPOSE_ID_CHATSPACE` in `.env`).
 `lumii.davideghiotto.it` is LUMII Montecchio's restaurant app (`apps/lumii-*` in
 [zeroshot](https://github.com/davide97g/zeroshot)), added 2026-11-06: compose app `lumii-grjqvu`
 (composeId `uarKwudQqkZPe_cue7rqe`) in project `lumii`, compose path `./docker-compose.lumii.yml`,
@@ -123,13 +115,37 @@ bind-mounted; nothing large is ever built on this box. Its own
 [`DEPLOY.md`](https://github.com/davide97g/atlante/blob/main/DEPLOY.md) is the runbook. Not behind
 Access: a native iOS client cannot pass an Access challenge, so Clerk bearer tokens are the gate
 and every route except `/health` requires one. No CI yet — released with one `compose.deploy` call.
+`tipografianarrativa.davideghiotto.it` is Redazione, the AI back office built for Typografia Narrativa (Matteo
+Taietti's studio), repo `~/personal/projects/matteo-taietti` (local only), added 2026-12-04. Plain compose in
+`~/redazione` (project `redazione`): one hardened Node container (Hono API + the built React app, headless Claude
+Code) built on the box from `~/redazione/src`, bound to `127.0.0.1:8807`, tunnel straight to it, not behind Access:
+its own email/password accounts (Better Auth, no sign-up, `scripts/user.ts`). Data is a bind mount of
+`~/redazione/data` (plain files plus a local git history), secrets in `~/redazione/.env` (mode 600). A release is
+that repo's `deploy/homelab.sh` (rsync the source, build on the box, `up --wait`, health check). No CI.
 `thebook.davideghiotto.it` is The Book, the writing site of the Etra lore (repo
-`~/personal/projects/videogames/etra`, local only, folder `the-book/`), added 2026-12-15. Plain compose in
+`~/personal/projects/mirage`, local only, folder `libro/the-book/`), added 2026-12-15. Plain compose in
 `~/etra-the-book` (project `etra-the-book`): one hardened container (Bun server, no deps, plus headless Claude
 Code with `CLAUDE_CODE_OAUTH_TOKEN`, no tools: it answers with JSON operations the server applies) built on
-the box, bound to `127.0.0.1:8810`, default `bridge`, tunnel straight to it. **Behind Access** (app `thebook`,
-the reusable `email-access` policy, 720h sessions), then its own password (`THEBOOK_PASSWORD`, signed cookie,
-8 attempts a minute). The iPhone app (`ios/` in that repo) is a WKWebView that keeps the Access login in-app. Chapters are JSON files in `~/etra-the-book/dati`
+the box, bound to `127.0.0.1:8810`, default `bridge`, tunnel straight to it. Not behind Access since 2026-12-18
+(the `thebook` Access app was deleted so anyone with the password can read it): only its own password (`THEBOOK_PASSWORD`, signed cookie,
+8 attempts a minute). The iPhone app (`ios/` in that repo) is a WKWebView that keeps the site login in-app. Chapters are JSON files in `~/etra-the-book/dati`
 (bind mount; deleted ones go to `dati/cestino`, agent undo logs in `dati/agente`), secrets in
 `~/etra-the-book/.env` (mode 600). A release is that repo's `the-book/deploy/deploy.sh` (rsync, build on the
 box, `up --wait`, health check). No CI.
+`sbrava-api.davideghiotto.it` is the backend of [sbrava](https://github.com/davide97g/sbrava), the
+Strava-like iOS app, added 2026-12-17: compose app `sbrava-curxld` in project `sbrava`, compose path
+`./backend/compose.yml`. Two services: `sbrava-api` (Node 24 + Hono, port 8787, on `dokploy-network`
+behind a Dokploy domain, tunnel to `http://localhost:80`) and `sbrava-valhalla` (Valhalla map matching on the
+Italy OSM extract, private `sbrava` network only). The routing tiles live in the `sbrava-valhalla` volume;
+the first boot downloads the extract and builds them (about an hour), later boots reuse them. Public repo,
+not behind Access: `/v1/*` needs the app's bearer token (`APP_TOKEN` in the Dokploy env). No CI; released
+with one `compose.deploy` call. Runbook: that repo's `backend/README.md`.
+`palazzo.davideghiotto.it` (the floating courtyard) was removed for good on 2026-12-26: Dokploy project, `~/palazzo`, tunnel route
+and DNS. Its code is in `videogames/_archivio/prima-di-mirage-2026-12-26/sabbie-arcane.bundle`.
+
+`dune.davideghiotto.it` is Emperor of Arrakis, the three "Soglia" scenes of `mirage` (unofficial
+Dune fan work), added 2026-12-22. Built like touchgrass: plain compose in `~/dune` (project `dune`, container
+`dune-web`, `nginx:1.30.9-alpine`, read-only, default `bridge`) on `127.0.0.1:8813`, tunnel straight to it, not behind
+Access. No data. It plays an excerpt of a commercial song (Davide's choice): on a takedown request, delete
+`~/dune/site/sfx/soglia/canzone.mp3` and the scenes go on without it. A release is that repo's `web/tools/dune/deploy.sh` (build on the
+Mac, rsync, nginx reload). No CI.
