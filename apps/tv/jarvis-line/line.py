@@ -7,9 +7,12 @@ Claude Code session kept in tmux, joins the two sounds through PipeWire, and ans
 
   Dot  <-- Drop In, Opus, encrypted -->  hassmic-host  <-- pipes -->  PipeWire  <-->  Claude
 
-The call ends when Davide says so, from the Dot's button, or after 10 quiet minutes.
+The call ends when Davide says so, from the Dot's button, or on its own once nobody is
+talking and nothing is pending. How long it waits is in ~/.local/state/jarvis-line/settings.json,
+read again all the time: a change counts at once, also in an open call.
 """
 
+import array
 import fcntl
 import json
 import os
@@ -30,9 +33,14 @@ CLAUDE = os.environ.get("CLAUDE_BIN", str(HOME / ".local/bin/claude"))
 MODEL = os.environ.get("LINE_MODEL", "claude-opus-5-6")
 MCP_URL = os.environ.get("LINE_MCP_URL", "http://127.0.0.1:8787/mcp")
 TMUX = "jarvis-line"
-QUIET_SECONDS = 10 * 60
+SETTINGS = {
+    "quiet_seconds": 30,      # nothing pending: how long to keep listening
+    "question_seconds": 120,  # Claude asked something and waits for the answer
+    "work_seconds": 600,      # Claude is working: the longest wait without a word from it
+}
 RATE = 16000
 KEY_ACTION = 138
+LOUD = 330  # about -40 dBFS: somebody, or the TV, is talking
 READY_PORT = int(os.environ.get("LINE_READY_PORT", "18792"))
 HANG_UP = re.compile(
     r"\b(spegniti|spengiti|spediti|spegnti|ciao ciao|chiudiamo|chiudi pure|riaggancia|riattacca|chiudi (la )?(chiamata|telefonata)|termina (la )?chiamata|"
@@ -53,6 +61,58 @@ def fifo(path):
     path.unlink(missing_ok=True)
     os.mkfifo(path, 0o600)
     return os.open(path, os.O_RDWR | os.O_NONBLOCK)
+
+
+def settings():
+    """The waits, in seconds. What is missing or makes no sense keeps its default."""
+    try:
+        mine = json.loads((STATE / "settings.json").read_text())
+    except (OSError, ValueError):
+        mine = {}
+    found = dict(SETTINGS)
+    for name in found:
+        value = mine.get(name) if isinstance(mine, dict) else None
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and 5 <= value <= 3600:
+            found[name] = value
+    return found
+
+
+class Quiet:
+    """Decides when a call has gone quiet.
+
+    The microphone hears the TV too, and its words look like Davide's. What tells them apart
+    is Claude: it speaks or works when the words were for it. So that restarts the wait, and
+    voices alone only stretch it once, so that a long sentence is not cut.
+    """
+
+    def __init__(self, now):
+        self.last = now     # Claude spoke or worked, or the call began
+        self.talked = now   # Claude spoke
+        self.words = None   # a voice in the room, whoever it is
+        self.asked = False
+
+    def heard(self, now):
+        self.words = now
+
+    def answered(self, words, now):
+        self.last = self.talked = now
+        self.asked = words.rstrip(' ."»').endswith("?")
+
+    def over(self, now, waits, speaking=False, working=False):
+        """Why the call should end, or None."""
+        if speaking:
+            self.last = self.talked = now
+        elif working:
+            if now - self.talked > waits["work_seconds"]:
+                return "still working, for too long"
+            self.last = now
+        wait = waits["question_seconds"] if self.asked else waits["quiet_seconds"]
+        end = self.last + wait
+        if self.words and self.words > self.last:
+            end = max(end, min(self.words, end) + waits["quiet_seconds"])
+        if now < end:
+            return None
+        return "no answer to the question" if self.asked else "nobody is talking and nothing is pending"
 
 
 def pw_nodes():
@@ -81,6 +141,11 @@ class Session:
 
     def on_call(self):
         return "✔ Call ·" in self.screen()
+
+    def state(self):
+        """(speaking, working), from the call's line and the session's own."""
+        screen = self.screen()
+        return "· speaking" in screen, "esc to interrupt" in screen
 
     def ensure(self):
         if run("tmux", "has-session", "-t", TMUX).returncode == 0:
@@ -151,6 +216,7 @@ class Line:
         self.calling = threading.Lock()
         self.over = threading.Event()
         self.live = False
+        self.loud = 0.0  # when the Dot last heard a voice
         self.host = None
         self.keypad = fifo(STATE / "keypad")
         self.from_dot = fifo(STATE / "from-dot")
@@ -226,8 +292,12 @@ class Line:
             try:
                 while play.poll() is None and not self.over.is_set():
                     try:
-                        play.stdin.write(os.read(self.from_dot, 4096))
+                        sound = os.read(self.from_dot, 4096)
+                        play.stdin.write(sound)
                         play.stdin.flush()
+                        samples = array.array("h", sound[:len(sound) // 2 * 2])
+                        if sum(x * x for x in samples) > LOUD * LOUD * len(samples):
+                            self.loud = time.monotonic()
                     except BlockingIOError:
                         time.sleep(0.005)
             except (BrokenPipeError, ValueError):
@@ -315,31 +385,37 @@ class Line:
         self.press()
 
     def _watch(self):
-        heard = time.monotonic()
-        leaving = None
+        quiet = Quiet(time.monotonic())
+        leaving = off_since = None
         redials = 0
         while not self.over.wait(0.4):
+            now = time.monotonic()
+            if now - self.loud < 1:
+                quiet.heard(now)
             for who, words in self.session.said():
                 if who == "User":
-                    heard = time.monotonic()
+                    quiet.heard(now)
                     if HANG_UP.search(words):
-                        leaving = time.monotonic() + 6
-                elif leaving:
-                    leaving = time.monotonic() + 1.5  # its goodbye is on the way out
-            now = time.monotonic()
-            if leaving and now > leaving and "· speaking" not in self.session.screen():
+                        leaving = now + 6
+                else:
+                    quiet.answered(words, now)
+                    if leaving:
+                        leaving = now + 1.5  # its goodbye is on the way out
+            speaking, working = self.session.state()
+            if leaving and now > leaving and not speaking:
                 log("hung up on request")
                 break
-            if now - heard > QUIET_SECONDS:
-                log("nobody spoke for 10 minutes")
+            if why := quiet.over(now, settings(), speaking, working):
+                log("hung up:", why)
                 break
-            if now - heard > 5 and not self.session.on_call():
+            off_since = None if self.session.on_call() else off_since or now
+            if off_since and now - off_since > 5:
                 if redials < 2 and self.session.unreachable():
                     redials += 1
                     log("the voice service did not answer, calling again")
                     self.session.start_call()
                     if self._join(time.monotonic() + 20):
-                        heard = time.monotonic()
+                        quiet, off_since = Quiet(time.monotonic()), None
                         continue
                 log("Claude ended the call")
                 break
@@ -347,6 +423,8 @@ class Line:
             self.press()
 
     def main(self):
+        if not (STATE / "settings.json").exists():
+            (STATE / "settings.json").write_text(json.dumps(SETTINGS, indent=2) + "\n")
         self.nodes()
         time.sleep(0.5)
         self.session.ensure()

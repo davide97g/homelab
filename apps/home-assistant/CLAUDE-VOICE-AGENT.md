@@ -24,8 +24,12 @@ its limits.
   `/voice call` as in Claude Code, in a session on the mini PC that stays open between calls.
   The Dot drops in on "jarvis", a second Echo that is the Dot's own software built for the
   PC; `line.py` joins it to the call through PipeWire. `custom_components/jarvis/line.py`
-  places the call. It ends on "chiudi la chiamata" or "spegniti", the Dot's button, or 10
-  quiet minutes. To go back to the pipeline below: `touch ~/.local/state/jarvis-line/off`.
+  places the call. It ends on "chiudi la chiamata" or "spegniti", the Dot's button, or on its
+  own when nobody talks and nothing is pending: 30 s after Claude last spoke or worked, 120 s
+  if it asked something, at most 600 s while it works. A voice in the room (the TV too) adds
+  30 s once. The three waits are in `~/.local/state/jarvis-line/settings.json` on the box,
+  read live. By voice, word it as a job: "modifica le impostazioni della linea, metti
+  l'attesa in ascolto a quaranta secondi"; said as a wish, the voice side answers it cannot. To go back to the pipeline below: `touch ~/.local/state/jarvis-line/off`.
   Needs UDP 28930 and 28932 from the LAN, and one pairing: `systemctl --user kill
   --kill-whom=main -s USR1 jarvis-line`, then hold both volume buttons on the Dot for 2 seconds.
 
