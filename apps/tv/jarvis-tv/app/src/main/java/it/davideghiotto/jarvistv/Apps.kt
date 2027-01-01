@@ -34,6 +34,7 @@ object Apps {
      */
     val FAVOURITES = listOf(
         "com.amazon.amazonvideo.livingroom",   // Prime Video
+        "com.wbd.stream",                       // HBO Max
         "com.spotify.tv.android",
         "it.davideghiotto.cassettetv",          // ~/personal/projects/cassette
         "it.davideghiotto.cinema",              // apps/cinema, the Findroid fork (replaces stock Jellyfin)
