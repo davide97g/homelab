@@ -44,6 +44,10 @@ import java.util.concurrent.atomic.AtomicInteger
 class HdmiActivity : AppCompatActivity() {
 
     companion object {
+        /** An app opened from the mini PC's page is on top of this screen. The TV sends BACK from it
+         *  to the dock; [HomeActivity] then brings this screen back, unless HOME was pressed. */
+        var covered = false
+
         private const val TAG = "Hdmi"
         private const val KEY_INPUT = "hdmi_input"
         private val JSON = "application/json".toMediaType()
@@ -66,7 +70,7 @@ class HdmiActivity : AppCompatActivity() {
     private val tim by lazy { getSystemService(Context.TV_INPUT_SERVICE) as TvInputManager }
     private var input: TvInputInfo? = null
 
-    private val http = OkHttpClient.Builder()
+    private val http = OkHttpClient.Builder().liveAddress()
         .connectTimeout(3, TimeUnit.SECONDS).readTimeout(6, TimeUnit.SECONDS).build()
     /** One thread: keys reach the page in the order they were pressed. */
     private val sender = Executors.newSingleThreadExecutor()
@@ -110,20 +114,29 @@ class HdmiActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        covered = false
+        warmUp()
         val all = inputs(this)
         val saved = sp.getString(KEY_INPUT, null)
-        // the one used last, else the first with something plugged in and switched on
-        tune(all.find { it.id == saved } ?: all.find { state(it) == TvInputManager.INPUT_STATE_CONNECTED } ?: all.firstOrNull())
+        // the one chosen with MENU, as long as it is switched on; else the first that is
+        val live = all.filter { state(it) == TvInputManager.INPUT_STATE_CONNECTED }
+        tune(live.find { it.id == saved } ?: live.firstOrNull() ?: all.find { it.id == saved } ?: all.firstOrNull())
     }
 
     override fun onStop() {
         super.onStop()
+        covered = !isFinishing
         tv.reset()
     }
 
     override fun onDestroy() {
         sender.shutdownNow()
         super.onDestroy()
+    }
+
+    /** Opens the connection now: made by the first key, it kept that key waiting a second. */
+    private fun warmUp() = sender.execute {
+        runCatching { http.newCall(Request.Builder().url("http://${prefs.serverHost}:${prefs.serverPort}/healthz").build()).execute().close() }
     }
 
     private fun state(i: TvInputInfo) =

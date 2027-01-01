@@ -428,7 +428,9 @@ Two ways in, one page:
 - **On the TV**, as the "Casa" web app of the launcher (`WebAppActivity`). The page carries
   `<meta name="tv-input" content="dpad">`, which gives it the arrows instead of the pointer.
   An APK older than 2026-12-29 ignores it: press MENU once.
-- **Over HDMI**, Chrome full screen on the mini PC: [`hdmi/`](hdmi/), user service `homelab-tv`,
+- **Over HDMI** the screen now shows OpenTV instead (repo `opentv`, `pc/`): a drop-in of `homelab-tv`
+  sets `TV_URL` to localhost:8820. Remove `homelab-tv.service.d/opentv.conf` to get this page back.
+  Chrome full screen on the mini PC: [`hdmi/`](hdmi/), user service `homelab-tv`,
   enabled at login. `hdmi/install.sh` copies it. The box has no CEC device, so the TV's remote does not
   reach it by itself: the launcher's "Mini PC" tile (`HdmiActivity`) shows the HDMI input inside
   JARVIS, catches the remote there and posts each key to `/api/hdmi/key`, which presses it in that

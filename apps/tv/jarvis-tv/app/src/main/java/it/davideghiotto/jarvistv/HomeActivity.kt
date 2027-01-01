@@ -108,6 +108,7 @@ class HomeActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        HdmiActivity.covered = false   // HOME: the dock is what was asked for
         // HOME is singleTask, so pressing the home key re-enters here rather than
         // recreating; re-read any adb-supplied overrides. onResume always follows and
         // opens the socket, so connecting here too would just open a second one.
@@ -116,6 +117,7 @@ class HomeActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (HdmiActivity.covered) { HdmiActivity.covered = false; HdmiActivity.open(this) }
         loadApps()
         startClock()
         startClient()

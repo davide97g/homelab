@@ -7,7 +7,7 @@
 import WebSocket from 'ws';
 
 const PORT = Number(process.env.HDMI_CDP_PORT || 9333);
-const HOME = `http://localhost:${process.env.PORT || 8787}/tv/`;
+const HOME = process.env.HDMI_HOME || 'http://localhost:8820/';   // OpenTV, see apps/tv/README.md
 
 const key = (name, vk, text) => ({ key: name, code: name, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, ...(text ? { text } : {}) });
 const KEYS = {
